@@ -930,7 +930,16 @@ let currentChat='group';
 let chatOpen=false,showGroupForm=false;
 function chatConversationKey(){
  if(currentChat==='group'||String(currentChat).startsWith('grp:'))return currentChat;
- return 'dm:'+([me.id,currentChat].sort().join(':'));
+ // Une discussion privée est toujours construite à partir de deux UUID de profils.
+ const member=D.members.find(m=>m.id===currentChat&&m.id!==me.id);
+ if(!member)return 'group';
+ return 'dm:'+([me.id,member.id].sort().join(':'));
+}
+function directRecipientId(conversationKey){
+ if(!String(conversationKey||'').startsWith('dm:'))return null;
+ // Ne jamais envoyer le préfixe "dm" à la colonne UUID recipient_id.
+ const member=D.members.find(m=>m.id!==me.id&&conversationKey==='dm:'+([me.id,m.id].sort().join(':')));
+ return member?.id||null;
 }
 function isOnline(member){return !!member.lastSeenAt&&(Date.now()-Date.parse(member.lastSeenAt))<90000;}
 function avatarMarkup(member,cls='chat-avatar'){const label=String(member?.name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();return member?.avatar?`<img class="${cls}" src="${E(member.avatar)}" alt="Photo de ${E(member.name)}" loading="lazy">`:`<span class="${cls} chat-avatar-fallback" aria-label="${E(member?.name||'Membre')}">${E(label||'?')}</span>`;}
@@ -976,7 +985,8 @@ function communicationView(){
 let chatSendError='';
 async function saveLocalChat(message){
  message={id:message.id||uid(),...message,conv:message.conv||chatConversationKey(),sender:message.sender||me.id};
- const dm=message.conv.startsWith('dm:')?message.conv.split(':').filter(x=>x!==String(me.id))[0]||null:null;
+ const dm=directRecipientId(message.conv);
+ if(String(message.conv).startsWith('dm:')&&!dm)throw new Error('Destinataire de la conversation privée introuvable. Ouvrez à nouveau la conversation depuis la liste des contributeurs.');
  const row={id:message.id,sender_id:me.id,recipient_id:dm,conversation_key:message.conv,message_type:message.type||'text',body:message.text||message.audio||'',file_path:message.filePath||null,file_name:message.fileName||null};
  chatSendError='';
  try{
@@ -1006,7 +1016,7 @@ async function storeChatFile(file){const db=await openChatFilesDB(),id=uid();ret
 async function getChatFile(id){const db=await openChatFilesDB();return new Promise((resolve,reject)=>{const tx=db.transaction(CHAT_FILES_STORE,'readonly'),req=tx.objectStore(CHAT_FILES_STORE).get(id);req.onsuccess=()=>{db.close();resolve(req.result?.blob||null)};req.onerror=()=>{db.close();reject(req.error)}})}
 async function hydrateChatAttachments(){for(const el of document.querySelectorAll('.chat-attachment[data-file-path]')){if(el.dataset.ready)continue;el.dataset.ready='1';const path=el.dataset.filePath,name=el.dataset.fileName||'Fichier';if(!path){el.textContent='Fichier indisponible.';continue}const {data,error}=await supabaseClient.storage.from('timora-files').createSignedUrl(path,3600);const url=data?.signedUrl;if(error||!url){el.textContent='Fichier inaccessible : vérifiez les droits Storage.';continue}el.innerHTML=`<a href="${E(url)}" target="_blank" rel="noopener" download="${E(name)}">📎 ${E(name)} — Ouvrir / télécharger</a>`;}}
 
-async function sendChatFile(){const input=$('#chat-file'),file=input?.files?.[0];if(!file){alert('Choisissez d’abord un fichier à envoyer.');return}if(file.size>25*1024*1024){alert('La taille maximale autorisée est de 25 Mo.');return}try{const path='messages/'+me.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:upErr}=await supabaseClient.storage.from('timora-files').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(upErr)throw upErr;const dm=chatConversationKey().startsWith('dm:')?chatConversationKey().split(':').filter(x=>x!==String(me.id))[0]||null:null;const {data:created,error}=await supabaseClient.from('messages').insert({sender_id:me.id,recipient_id:dm,conversation_key:chatConversationKey(),message_type:'file',body:'Fichier partagé',file_path:path,file_name:file.name}).select('id').single();if(error)throw error;let recipientIds=dm?[dm]:chatConversationKey().startsWith('grp:')?D.groupMembers.filter(x=>x.group_id===chatConversationKey().slice(4)&&x.member_id!==me.id).map(x=>x.member_id):D.members.filter(x=>x.id!==me.id).map(x=>x.id);if(recipientIds.length){const {error:re}=await supabaseClient.from('message_receipts').insert(recipientIds.map(recipient_id=>({message_id:created.id,recipient_id})));if(re)console.warn(re.message)}input.value='';$('#chat-file-name').textContent='Aucun fichier sélectionné';await refreshCloudQuietly();}catch(err){console.error(err);alert('Envoi du fichier impossible : '+(err.message||'vérifiez les droits Storage et messages'));}}
+async function sendChatFile(){const input=$('#chat-file'),file=input?.files?.[0];if(!file){alert('Choisissez d’abord un fichier à envoyer.');return}if(file.size>25*1024*1024){alert('La taille maximale autorisée est de 25 Mo.');return}try{const path='messages/'+me.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:upErr}=await supabaseClient.storage.from('timora-files').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(upErr)throw upErr;const conv=chatConversationKey(),dm=directRecipientId(conv);if(conv.startsWith('dm:')&&!dm)throw new Error('Destinataire de la conversation privée introuvable. Ouvrez à nouveau la conversation depuis la liste des contributeurs.');const {data:created,error}=await supabaseClient.from('messages').insert({sender_id:me.id,recipient_id:dm,conversation_key:conv,message_type:'file',body:'Fichier partagé',file_path:path,file_name:file.name}).select('id').single();if(error)throw error;let recipientIds=dm?[dm]:chatConversationKey().startsWith('grp:')?D.groupMembers.filter(x=>x.group_id===chatConversationKey().slice(4)&&x.member_id!==me.id).map(x=>x.member_id):D.members.filter(x=>x.id!==me.id).map(x=>x.id);if(recipientIds.length){const {error:re}=await supabaseClient.from('message_receipts').insert(recipientIds.map(recipient_id=>({message_id:created.id,recipient_id})));if(re)console.warn(re.message)}input.value='';$('#chat-file-name').textContent='Aucun fichier sélectionné';await refreshCloudQuietly();}catch(err){console.error(err);alert('Envoi du fichier impossible : '+(err.message||'vérifiez les droits Storage et messages'));}}
 
 
 async function startLocalAudio(){
