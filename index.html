@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cadence, budget temps d’équipe</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Plateforme de planification et de suivi du temps d’équipe, inspirée de Clockify. Accès administrateur et contributeur, chronomètre, dates prévues et réelles, alertes de retard, thèmes de couleur, interface en français, anglais et arabe, budgets et KPI par personne et par projet.">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#142433;--mute:#5b6b7a;--line:#d5dee6;--acc:#0b6e99;--on:#fff;--ok:#1f7a4d;--warn:#9a6200;--bad:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a24;--card:#172532;--ink:#e6eef4;--mute:#9db0c0;--line:#2b3d4d;--acc:#58bde6;--on:#08202c;--ok:#66cf9a;--warn:#e8b04b;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a24;--card:#172532;--ink:#e6eef4;--mute:#9db0c0;--line:#2b3d4d;--acc:#58bde6;--on:#08202c;--ok:#66cf9a;--warn:#e8b04b;--bad:#ff8a80;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:22px 0 8px}
+header,nav,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}header{justify-content:space-between}
+nav{margin:14px 0;border-bottom:2px solid var(--line);padding-bottom:8px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{cursor:pointer}.p,nav .on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
+.task-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 0 16px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.task-toolbar button{margin:0}
+.task-toolbar .toolbar-spacer{flex:0 0 4px}
+
+label{display:flex;flex-direction:column;font-size:.8rem;color:var(--mute);gap:2px}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}th{font-size:.8rem;color:var(--mute)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}small{color:var(--mute)}
+.g{position:relative;width:180px;height:18px}.g i{position:absolute;height:7px;border-radius:3px;min-width:3px}.g .a{top:1px;background:var(--mute);opacity:.55}.g .b{top:10px;background:var(--acc)}.g .late{background:var(--bad)}
+body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+main#app{width:100%;flex:1 0 auto}
+.live-panel{position:sticky;top:0;z-index:950;display:grid;grid-template-columns:minmax(190px,.9fr) minmax(260px,1.1fr);align-items:center;gap:12px;margin:0 auto;padding:13px 18px;width:100%;max-width:1150px;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-top:0;border-radius:0 0 18px 18px;box-shadow:0 10px 28px #00000016}
+.live-panel .live-block{display:flex;align-items:center;gap:11px;min-width:0;padding:5px 8px}
+.live-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc);font-size:22px}
+.live-time-copy,.live-project-copy{min-width:0}.live-panel .live-clock{font-size:1.28rem;font-weight:850;letter-spacing:.035em;font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}
+.live-panel .live-date{color:var(--mute);font-size:.78rem;line-height:1.3;max-width:135px}
+.live-panel .live-project{font-weight:650;overflow-wrap:anywhere;max-height:3.2em;overflow:auto}
+.live-panel .live-label{display:block;font-size:.66rem;font-weight:750;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.live-search-wrap{position:relative;min-width:0}.live-search-field{display:flex;align-items:center;gap:7px;padding:3px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:inset 0 1px 2px #00000008}.live-search-field:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 15%,transparent)}.live-search-field>span{font-size:1.3rem;color:var(--mute)}.live-search-field input{min-width:0;width:100%;padding:7px 2px;border:0;outline:0!important;background:transparent;box-shadow:none}.live-search-field button{padding:2px 7px;border:0;background:transparent;color:var(--mute);font-size:1.25rem}.project-search-results{position:absolute;top:calc(100% + 7px);left:0;right:0;z-index:1200;max-height:260px;overflow:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #00000020}.project-search-results button{display:block;width:100%;padding:9px 10px;margin:2px 0;text-align:start;border:0;background:transparent;border-radius:8px}.project-search-results button:hover{background:var(--bg);transform:none}.project-search-results small{display:block;font-size:.75rem;margin-top:2px}
+@media(max-width:760px){.live-panel{grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px}.live-search-wrap{grid-column:1/-1}.live-panel .live-block{padding:3px}.live-panel .live-date{max-width:none}}
+@media(max-width:440px){.live-panel{grid-template-columns:1fr}.live-search-wrap{grid-column:auto}.live-panel .live-current-block{align-items:flex-start}.live-panel .live-clock{font-size:1.12rem}}
+.app-footer{width:100%;margin:auto auto 0;flex-shrink:0;padding:14px 16px max(22px,env(safe-area-inset-bottom,0px))}
+body[data-skin=ocean]{--bg:#e6f3fa;--card:#fff;--ink:#0c2b40;--mute:#50697b;--line:#c5dfee;--acc:#0369a1;--on:#fff;--ok:#1f7a4d;--warn:#935d00;--bad:#b3261e;color-scheme:light}
+body[data-skin=emerald]{--bg:#e9f5ee;--card:#fff;--ink:#10301f;--mute:#4f6b5c;--line:#c8e2d3;--acc:#047857;--on:#fff;--ok:#1f7a4d;--warn:#935d00;--bad:#b3261e;color-scheme:light}
+body[data-skin=violet]{--bg:#f1edfb;--card:#fff;--ink:#241743;--mute:#655c80;--line:#dcd3f3;--acc:#6d28d9;--on:#fff;--ok:#1f7a4d;--warn:#935d00;--bad:#b3261e;color-scheme:light}
+body[data-skin=sunset]{--bg:#fdeee9;--card:#fff;--ink:#3b1820;--mute:#7d5a61;--line:#f4d3ca;--acc:#be3455;--on:#fff;--ok:#1f7a4d;--warn:#935d00;--bad:#b3261e;color-scheme:light}
+body[data-skin=night]{--bg:#0e1526;--card:#18223a;--ink:#e8edfb;--mute:#9daac8;--line:#2d3b5e;--acc:#8ea8ff;--on:#0e1526;--ok:#66cf9a;--warn:#e8b04b;--bad:#ff8a80;color-scheme:dark}
+body[data-skin=carbon]{--bg:#181818;--card:#242424;--ink:#f2f2f2;--mute:#ababab;--line:#3b3b3b;--acc:#f2b63d;--on:#181818;--ok:#66cf9a;--warn:#e8b04b;--bad:#ff8a80;color-scheme:dark}
+body{background:var(--bg);color:var(--ink)}
+#bar{display:flex;gap:8px;justify-content:flex-end;max-width:1150px;margin:auto;padding:12px 16px 0}
+.box{border-radius:14px;box-shadow:0 6px 20px #0000000d}button,input,select{border-radius:10px}nav button{border-radius:99px}header h1{color:var(--acc);letter-spacing:.04em}th,td{text-align:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}.cards .box{margin:0;display:flex;align-items:center;gap:14px}.num{font-size:1.9rem;font-weight:700}
+.ring{width:74px;height:74px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--v)*1%),var(--line) 0);display:grid;place-items:center;flex:none}.ring b{background:var(--card);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:.9rem}
+.hb{margin:10px 0}.hb div{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:3px}.hb i{display:block;height:100%;background:var(--acc)}.hb div+div i{background:var(--mute)}
+
+body[data-skin=teal]{--bg:#e7f5f4;--card:#fff;--ink:#123b3b;--mute:#557575;--line:#c8e3e1;--acc:#0f766e;--on:#fff;--ok:#18794e;--warn:#946200;--bad:#b3261e;color-scheme:light}
+body[data-skin=rose]{--bg:#fff0f4;--card:#fff;--ink:#421b2a;--mute:#805b6a;--line:#f0d2dc;--acc:#be185d;--on:#fff;--ok:#18794e;--warn:#946200;--bad:#b3261e;color-scheme:light}
+body[data-skin=lavender]{--bg:#f3f0ff;--card:#fff;--ink:#2d2450;--mute:#6d648c;--line:#ddd6fe;--acc:#7c3aed;--on:#fff;--ok:#18794e;--warn:#946200;--bad:#b3261e;color-scheme:light}
+body[data-skin=forest]{--bg:#edf4e9;--card:#fff;--ink:#20351d;--mute:#60735a;--line:#d2dfca;--acc:#3f6b35;--on:#fff;--ok:#287a43;--warn:#946200;--bad:#b3261e;color-scheme:light}
+body[data-skin=amber]{--bg:#fff7e8;--card:#fff;--ink:#402d12;--mute:#806b4c;--line:#f0dfbd;--acc:#b7791f;--on:#fff;--ok:#287a43;--warn:#946200;--bad:#b3261e;color-scheme:light}
+body[data-skin=slate]{--bg:#edf1f5;--card:#fff;--ink:#202b3c;--mute:#64748b;--line:#d5dde7;--acc:#475569;--on:#fff;--ok:#18794e;--warn:#946200;--bad:#b3261e;color-scheme:light}
+button,input,select{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+button:hover{filter:brightness(.97);transform:translateY(-1px)}
+.box{transition:box-shadow .2s ease,border-color .2s ease}
+.box:focus-within{border-color:var(--acc)}
+.cards .box:hover{box-shadow:0 9px 26px #00000012}
+@media(max-width:650px){main{padding:10px}#bar{padding:10px}header{align-items:flex-start}header .row{width:100%}nav{overflow-x:auto;flex-wrap:nowrap}nav button{white-space:nowrap}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards .box{min-width:0}th,td{padding:6px 7px}}
+
+
+.login-shell{min-height:calc(100vh - 150px);display:grid;place-items:center;padding:28px 12px}
+.login-card{width:min(100%,480px);padding:28px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 55px #00000012}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.login-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:var(--acc);color:var(--on);font-size:24px;font-weight:800}
+.login-card h1{font-size:1.8rem;letter-spacing:.04em}
+.login-card .login-sub{color:var(--mute);margin:8px 0 22px}
+.login-card form{display:grid;gap:14px;padding:0;border:0;background:transparent;box-shadow:none}
+.login-card label{font-size:.9rem;font-weight:600;color:var(--ink)}
+.login-card input,.login-card select{width:100%;min-height:44px;margin-top:5px}
+.login-card button[type=submit]{min-height:46px;font-weight:700}
+.login-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);color:var(--mute);font-size:.8rem}
+.login-error{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 10%,var(--card));}
+@media(max-width:520px){.login-card{padding:20px}.login-shell{padding:16px 8px}}
+
+
+.app-footer{max-width:1150px;margin:18px auto 0;padding:14px 16px 22px;border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:.82rem}
+.app-footer strong{color:var(--ink)}
+@media print{#bar,button,nav,.app-footer{display:none!important}}
+
+header,nav,.row,#bar{column-gap:10px;row-gap:10px}
+.task-toolbar{column-gap:14px;row-gap:12px}
+.sc td:last-child{white-space:normal;min-width:160px}
+.sc td:last-child button{margin:0 6px 6px 0}
+.kpi-filters{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:10px 0 16px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.kpi-filters label{flex:1 1 155px;min-width:140px}
+.kpi-filters input,.kpi-filters select{width:100%;min-height:39px}
+.kpi-filters .filter-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:650px){.kpi-filters label{flex:1 1 100%}}
+/* Signature développeur toujours visible pendant le défilement */
+body{padding-bottom:76px}
+.app-footer{position:fixed;left:0;right:0;bottom:0;z-index:1000;width:100%;max-width:none;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #00000012;text-align:center}
+@media(max-width:520px){body{padding-bottom:92px}.app-footer{font-size:.74rem;padding:10px 8px calc(10px + env(safe-area-inset-bottom,0px));line-height:1.4}}
+
+/* Notifications, filtres d’activité et profils */
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.notification-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:50%;font-size:1.25rem}
+.notification-count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:.7rem;font-weight:800;display:grid;place-items:center;border:2px solid var(--card)}
+.notification-count[hidden]{display:none}
+.notification-list{display:grid;gap:10px}.notification-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.notification-item.read{opacity:.68}.notification-item .notification-main{flex:1;min-width:190px}.notification-item .notification-main strong{display:block}.notification-item .notification-actions{display:flex;gap:7px;flex-wrap:wrap}
+.activity-filters{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:14px;margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:14px}.activity-filters label{flex:1 1 155px;min-width:135px}.activity-filters select,.activity-filters input{width:100%;min-height:39px}.activity-filters .filter-actions{display:flex;gap:8px;flex-wrap:wrap}
+.member-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--bg);border:1px solid var(--line);vertical-align:middle}.avatar-field{min-width:190px}.avatar-preview{width:64px;height:64px;object-fit:cover;border-radius:50%;border:1px solid var(--line);display:block;margin-top:6px}
+#bar{justify-content:flex-end;align-items:center;position:relative;z-index:1100}
+@media(max-width:650px){.activity-filters label{flex:1 1 100%}.notification-item{align-items:flex-start}}
+/* Activité et communication locale */
+.activity-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0}
+.activity-card{padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.activity-card h3{margin:0 0 7px;color:var(--acc)}
+.comm-layout{display:grid;grid-template-columns:minmax(180px,.65fr) minmax(0,1.6fr);gap:14px;align-items:start}
+.chat-people{display:flex;flex-direction:column;gap:7px}.chat-people button{text-align:start;padding:10px 12px}.chat-people button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.chat-log{height:380px}
+.chat-message .chat-author{font-weight:750;color:var(--acc)}
+/* Pages Projets et Communication locale */
+.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}
+.project-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 6px 20px #0000000d}
+.project-card h3{margin:0 0 8px;color:var(--acc)}.project-card p{margin:5px 0;color:var(--mute)}
+.project-card .project-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.comm-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr);gap:14px;align-items:start}
+.chat-log{height:340px;overflow:auto;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:9px}
+.chat-message{max-width:85%;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--card);overflow-wrap:anywhere}
+.chat-message.mine{align-self:flex-end;border-color:color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+.chat-message small{display:block;margin-top:5px;font-size:.7rem}.chat-compose{display:flex;gap:8px;margin-top:10px}.chat-compose input{flex:1;min-width:0}
+.comm-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.media-preview{width:100%;max-height:260px;background:#101820;border-radius:12px;object-fit:contain}.local-note{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 10%,var(--card));color:var(--ink);font-size:.85rem}
+@media(max-width:760px){.comm-layout{grid-template-columns:1fr}.chat-compose{flex-wrap:wrap}.chat-compose input{flex-basis:100%}}
+/* Discussion masquée par défaut, affichée après sélection */
+.comm-layout.chat-is-closed{display:block;max-width:760px}
+.comm-layout.chat-is-closed .chat-conversation-list{width:100%}
+.chat-people button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.chat-preview-count{flex:0 0 auto;min-width:24px;padding:2px 7px;border-radius:20px;background:var(--bg);color:var(--mute);font-size:.75rem;text-align:center}
+.chat-head>div{min-width:0}
+.chat-person{display:flex!important;align-items:center;justify-content:flex-start!important;gap:9px!important}
+.chat-person-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.chat-person-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-person-state{font-size:.72rem;opacity:.8}
+.chat-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--bg)}
+.chat-avatar-fallback{display:grid;place-items:center;font-weight:750;color:var(--acc)}
+.chat-online-dot{display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#9ca3af;border:1px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.chat-online-dot.online{background:#16a34a}
+.chat-group-form{display:grid;gap:9px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.chat-group-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;max-height:180px;overflow:auto}
+.chat-group-member{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:.82rem}
+.chat-group-member input{width:auto;margin:0}
+.chat-message-status{font-size:.7rem;color:var(--mute);text-align:end}
+.chat-message-status.seen{color:#0d9488;font-weight:700}
+.chat-head-identity{display:flex;align-items:center;gap:9px}
+.project-cover-image.image-error{display:none}
+.project-image-error{display:none;padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);font-size:.82rem}
+.project-image-error.show{display:block}
+@media(max-width:760px){.chat-group-members{grid-template-columns:1fr 1fr}}
+
+
+
+/* Navigation verticale et espace de travail */
+.workspace-layout{display:grid;grid-template-columns:224px minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+.side-navigation{position:sticky;top:18px;display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #0000000c;border-bottom:1px solid var(--line)}
+.side-navigation button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 12px;text-align:start;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--ink);white-space:normal}
+.side-navigation button:hover{background:var(--bg);transform:translateX(2px)}
+.side-navigation button.on{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+.nav-indicator{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:8px;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc);font-size:1rem}
+.side-navigation button.on .nav-indicator{background:#ffffff25;color:inherit}
+.workspace-content{min-width:0;padding:2px 0}
+.workspace-content>h2:first-child{margin-top:4px}
+@media(max-width:760px){.workspace-layout{grid-template-columns:1fr;gap:10px}.side-navigation{position:sticky;top:0;z-index:800;flex-direction:row;overflow-x:auto;align-items:center;padding:8px;gap:6px}.side-navigation button{flex:0 0 auto;width:auto;min-height:40px;padding:8px 11px}.side-navigation button:hover{transform:none}.nav-indicator{flex-basis:22px;width:22px;height:22px}.workspace-content{padding:0}}
+
+
+
+/* TIMORA — interface globale modernisée */
+:root{scroll-behavior:smooth}
+body{min-height:100vh;background:var(--bg);color:var(--ink)}
+#bar{position:fixed;inset-block-start:max(10px,env(safe-area-inset-top));inset-inline-end:clamp(10px,2vw,28px);z-index:1600;display:flex;align-items:center;justify-content:flex-end;gap:9px;width:max-content;max-width:calc(100vw - 20px);margin:0;padding:8px 11px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:15px;box-shadow:0 8px 28px #00000018;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#bar select{min-width:112px;max-width:150px;padding:8px 10px;border-radius:10px;font-size:.86rem;font-weight:650}
+#bar span{font-size:1rem}
+main#app{width:100%;max-width:none;flex:1 0 auto;margin:0;padding:0 clamp(12px,2vw,28px) 24px}
+#live-panel{position:sticky;top:0;max-width:none;width:100%;margin:0 0 18px;padding:15px clamp(16px,2vw,30px);border-radius:0 0 20px 20px;z-index:1000}
+#app>header{position:sticky;top:112px;z-index:900;min-height:66px;margin:0 0 16px;padding:12px 18px;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #0000000b;backdrop-filter:blur(12px)}
+#app>header h1{font-size:1.45rem;letter-spacing:.08em}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.workspace-layout{grid-template-columns:248px minmax(0,1fr);gap:20px;max-width:1680px;margin:0 auto;align-items:start}
+.side-navigation{top:194px;max-height:calc(100vh - 215px);overflow-y:auto;padding:13px;gap:8px}
+.side-navigation button{min-height:48px;font-weight:600;transition:background .18s,border-color .18s,transform .18s}
+.side-navigation button.on{box-shadow:0 5px 14px color-mix(in srgb,var(--acc) 22%,transparent)}
+.workspace-content{min-width:0;padding:4px 0 28px;animation:timoraPageIn .22s ease-out}
+@keyframes timoraPageIn{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.workspace-content>h2{margin-top:24px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.workspace-content>.box,.workspace-content>.task-toolbar,.workspace-content>.activity-filters{box-shadow:0 6px 20px #00000008}
+.workspace-content .sc{border:1px solid var(--line);border-radius:13px;background:var(--card);margin:10px 0 18px}
+.workspace-content table{border-radius:13px;overflow:hidden}
+.workspace-content th{background:color-mix(in srgb,var(--bg) 82%,var(--card));font-weight:750}
+.workspace-content td button{margin:2px}
+.workspace-content form{padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0 16px}
+.workspace-content input,.workspace-content select,.workspace-content button{min-height:38px}
+.workspace-content button.p,.workspace-content .side-navigation button.on{box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 17%,transparent)}
+.notification-bell{position:relative;min-width:42px;min-height:42px;font-size:1.12rem}
+.notification-count{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border-radius:99px;background:var(--bad);color:#fff;font-size:.68rem;font-weight:800;border:2px solid var(--card)}
+.app-footer{position:relative;z-index:2;text-align:center;margin-top:24px;background:var(--card);border-top:1px solid var(--line);color:var(--mute)}
+@media(max-width:980px){.workspace-layout{grid-template-columns:210px minmax(0,1fr);gap:14px}.side-navigation{top:190px}}
+@media(max-width:760px){#bar{inset-block-start:7px;inset-inline-end:8px;padding:6px 8px;gap:5px}#bar select{min-width:88px;max-width:115px;padding:6px;font-size:.78rem}#live-panel{top:0;padding-top:58px;grid-template-columns:1fr 1fr}#app>header{top:132px;align-items:center;padding:10px 12px}.workspace-layout{grid-template-columns:1fr;gap:10px}.side-navigation{top:0;max-height:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;align-items:center;padding:8px;gap:6px}.side-navigation button{flex:0 0 auto;width:auto;min-height:42px}.workspace-content{padding:0 0 20px}}
+@media(max-width:480px){#bar{gap:4px}#bar>span{display:none}#bar select{min-width:82px;max-width:105px}#live-panel{grid-template-columns:1fr;padding-top:55px}.live-search-wrap{grid-column:auto}#app>header{top:165px;gap:8px}#app>header h1{font-size:1.2rem}.header-actions{gap:6px}.header-actions>span{font-size:.8rem}.cards{grid-template-columns:1fr 1fr}.app-footer{font-size:.78rem}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.workspace-content{animation:none}button{transition:none}}
+
+
+
+/* Correctifs globaux TIMORA : empilement stable, responsive et signature persistante */
+:root{--timora-tools-height:58px;--timora-live-height:104px}
+body{padding-bottom:86px;overflow-x:hidden}
+#bar{
+  position:sticky!important;inset-block-start:0!important;inset-inline:0!important;
+  z-index:1800!important;width:100%!important;max-width:none!important;min-height:var(--timora-tools-height);
+  margin:0!important;padding:7px clamp(12px,2vw,28px)!important;
+  display:flex!important;justify-content:flex-end!important;align-items:center!important;flex-wrap:wrap;
+  background:color-mix(in srgb,var(--card) 96%,transparent)!important;
+  border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;
+  box-shadow:0 3px 14px #0000000c!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
+}
+#bar select{width:auto;min-width:118px;max-width:160px}
+#live-panel{
+  position:sticky!important;top:var(--timora-tools-height)!important;z-index:1500!important;
+  width:100%;max-width:none;margin:0 0 16px!important;
+  border-radius:0 0 18px 18px;box-shadow:0 7px 20px #00000012
+}
+#app>header{
+  position:sticky!important;top:calc(var(--timora-tools-height) + var(--timora-live-height) + 8px)!important;
+  z-index:1300!important;min-width:0;gap:12px;flex-wrap:wrap
+}
+#app>header h1{flex:0 0 auto}
+#app>header .header-actions{min-width:0;max-width:100%;margin-inline-start:auto;justify-content:flex-end}
+#app>header .header-actions>span{overflow-wrap:anywhere}
+.workspace-layout{min-width:0;max-width:1680px;margin-inline:auto;grid-template-columns:minmax(205px,248px) minmax(0,1fr)}
+.workspace-content{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.workspace-content .sc{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.workspace-content table{min-width:max-content}
+.workspace-content .sc td:last-child{white-space:normal;min-width:150px}
+.side-navigation{top:calc(var(--timora-tools-height) + var(--timora-live-height) + 92px)!important;max-height:calc(100vh - 275px)}
+.app-footer{
+  position:fixed!important;inset-inline:0!important;bottom:0!important;z-index:1700!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+  min-height:54px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 7px;
+  background:color-mix(in srgb,var(--card) 97%,transparent)!important;
+  border-top:1px solid var(--line)!important;box-shadow:0 -5px 18px #00000010!important;
+  text-align:center;line-height:1.35;overflow-wrap:anywhere
+}
+.app-footer a{color:var(--acc);overflow-wrap:anywhere}
+.project-search-results{z-index:2200!important}
+@media(max-width:980px){
+  .workspace-layout{grid-template-columns:210px minmax(0,1fr)}
+  .side-navigation{top:calc(var(--timora-tools-height) + var(--timora-live-height) + 92px)!important}
+}
+@media(max-width:760px){
+  :root{--timora-tools-height:54px;--timora-live-height:150px}
+  #bar{min-height:var(--timora-tools-height);gap:6px!important;padding:6px 10px!important}
+  #bar select{min-width:100px;max-width:135px;padding:6px 8px;font-size:.8rem}
+  #live-panel{top:var(--timora-tools-height)!important;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px!important}
+  .live-search-wrap{grid-column:1/-1}
+  #app>header{top:calc(var(--timora-tools-height) + var(--timora-live-height))!important;padding:10px 12px;}
+  .workspace-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+  .side-navigation{position:sticky;top:calc(var(--timora-tools-height) + var(--timora-live-height) + 76px)!important;z-index:1250;max-height:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;align-items:center}
+  .side-navigation button{flex:0 0 auto;width:auto}
+  .workspace-content{padding-bottom:22px}
+}
+@media(max-width:480px){
+  :root{--timora-live-height:188px}
+  #bar{justify-content:flex-end!important;flex-wrap:nowrap;gap:4px!important}
+  #bar>span{display:inline!important;font-size:.85rem!important}
+  #bar select{min-width:0;width:auto;max-width:115px;font-size:.74rem;padding:6px}
+  #live-panel{grid-template-columns:1fr!important;padding:9px 12px!important}
+  .live-search-wrap{grid-column:auto}
+  #app>header{top:calc(var(--timora-tools-height) + var(--timora-live-height))!important;align-items:center}
+  #app>header .header-actions{width:100%;justify-content:flex-start}
+  .app-footer{font-size:.72rem;padding:8px 7px calc(8px + env(safe-area-inset-bottom,0px))!important}
+  body{padding-bottom:82px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+
+
+/* En-tête unifié : marque + langue + thème au-dessus de l’horloge et de la recherche */
+#bar{
+  position:sticky!important;
+  top:0!important;
+  inset-inline:0!important;
+  z-index:2100!important;
+  width:100%!important;
+  min-height:64px!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:9px clamp(14px,2.4vw,34px)!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:10px!important;
+  flex-wrap:nowrap!important;
+  background:color-mix(in srgb,var(--card) 97%,transparent)!important;
+  border:0!important;
+  border-bottom:1px solid var(--line)!important;
+  border-radius:0!important;
+  box-shadow:0 4px 18px #0000000c!important;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px)
+}
+#bar .top-brand{
+  margin-inline-end:auto;
+  color:var(--acc);
+  font-size:1.35rem;
+  font-weight:900;
+  letter-spacing:.11em;
+  line-height:1;
+  white-space:nowrap
+}
+#bar select{min-width:118px;max-width:155px;min-height:40px}
+#live-panel{
+  position:sticky!important;
+  top:64px!important;
+  z-index:1900!important;
+  margin:0 0 16px!important;
+  width:100%!important;
+  max-width:none!important;
+  border-radius:0 0 18px 18px!important;
+}
+#app>header{
+  position:relative!important;
+  top:auto!important;
+  z-index:5!important;
+  min-height:58px;
+  margin:0 0 15px!important;
+}
+#app>header h1{display:none!important}
+.workspace-layout{margin-top:0!important}
+.side-navigation{top:88px!important}
+@media(max-width:760px){
+  #bar{min-height:58px!important;padding:7px 10px!important;gap:7px!important}
+  #bar .top-brand{font-size:1.15rem;letter-spacing:.08em}
+  #bar select{min-width:90px;max-width:118px;min-height:37px;padding:6px 7px;font-size:.8rem}
+  #live-panel{top:58px!important}
+  #app>header{position:relative!important;top:auto!important}
+  .side-navigation{top:0!important}
+}
+@media(max-width:420px){
+  #bar{gap:5px!important;padding-inline:8px!important}
+  #bar .top-brand{font-size:1.02rem;letter-spacing:.05em}
+  #bar>span{display:inline!important;font-size:.85rem!important}
+  #bar select{min-width:76px;max-width:98px;font-size:.74rem;padding-inline:5px}
+  #live-panel{top:58px!important}
+}
+
+
+/* En-tête supérieur : identité du membre, rôle et actions dans la même barre que TIMORA */
+#bar{justify-content:flex-start!important;gap:12px!important;min-height:68px!important;padding:8px clamp(12px,2vw,30px)!important}
+#bar .top-brand{flex:0 0 auto}
+.top-user-area{display:flex;align-items:center;gap:10px;min-width:0;margin-inline-start:auto;margin-inline-end:8px}
+.top-user-profile{display:flex;align-items:center;gap:9px;min-width:0;padding-inline:10px;border-inline-start:1px solid var(--line)}
+.top-user-profile .member-avatar{width:38px;height:38px;object-fit:cover;border-radius:50%;border:2px solid var(--line);flex:none}
+.top-user-placeholder{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--bg);border:1px solid var(--line);flex:none}
+.top-user-copy{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.top-user-copy strong{font-size:.88rem;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.top-user-copy small{font-size:.72rem;color:var(--mute);margin-top:3px}
+.top-user-area>.notification-bell{flex:none}
+.top-user-area>[data-a="out"]{white-space:nowrap;flex:none}
+#app>header{display:none!important}
+/* Éviter le clignotement : aucune animation de reconstruction lors des mises à jour */
+.workspace-content{animation:none!important;transform:none!important;opacity:1!important}
+@media(max-width:760px){
+ #bar{min-height:60px!important;flex-wrap:wrap!important;gap:6px!important}
+ #bar .top-brand{margin-inline-end:0!important}
+ .top-user-area{order:3;width:100%;margin:2px 0 0;justify-content:flex-end;flex-wrap:wrap}
+ .top-user-profile{margin-inline-end:auto;padding-inline-start:0}
+ #bar>span{display:none!important}
+ #bar select{min-width:88px;max-width:125px}
+}
+@media(max-width:420px){
+ .top-user-copy strong{max-width:125px;font-size:.8rem}
+ .top-user-profile .member-avatar,.top-user-placeholder{width:32px;height:32px}
+ .top-user-area>[data-a="out"]{font-size:.76rem;padding:6px 8px}
+}
+
+/* Pages Équipe et Projets séparées */
+.page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.page-heading h2{margin:0;border:0;padding:0}.page-heading p{margin:5px 0 0}.page-count{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:.82rem;font-weight:700;color:var(--acc)}
+.link-button{border:0;background:transparent;color:var(--acc);padding:0;font-weight:750;text-align:start;text-decoration:underline;text-underline-offset:3px}
+
+
+/* Cartes projet : intervenants affectés et répartition des tâches */
+.project-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:15px;margin:14px 0 24px}
+.project-detail-card{min-width:0;margin:0;padding:17px}
+.project-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.project-title-button{padding:0;border:0;background:transparent;color:var(--acc);font:inherit;font-weight:800;text-align:start;min-height:0}
+.project-title-button:hover{text-decoration:underline;transform:none}
+.project-progress-label{flex:none;padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc);font-size:.78rem;font-weight:750}
+.project-progress-track{height:7px;margin:9px 0 14px;background:var(--line);border-radius:99px;overflow:hidden}
+.project-progress-track i{display:block;height:100%;background:var(--acc);border-radius:inherit}
+.project-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.project-stats>span{display:flex;flex-direction:column;gap:3px;padding:9px;border-radius:10px;background:var(--bg);min-width:0}
+.project-stats small{font-size:.72rem}.project-stats strong{font-size:.95rem;overflow-wrap:anywhere}
+.project-detail-card h4{margin:12px 0 8px;font-size:.9rem}
+.project-members-list{display:grid;gap:9px}
+.project-member{padding:10px;border:1px solid var(--line);border-radius:11px;min-width:0}
+.project-member-identity{display:flex;align-items:center;gap:9px;min-width:0}
+.project-member-identity>span:last-child{display:flex;flex-direction:column;min-width:0}
+.project-member-identity small{font-size:.74rem}
+.project-member-avatar{width:34px;height:34px;flex:none;object-fit:cover;border-radius:50%;border:1px solid var(--line)}
+.project-member-placeholder{display:grid;place-items:center;background:var(--bg)}
+.project-member ul{margin:7px 0 0 43px;padding-inline-start:15px;color:var(--mute);font-size:.8rem}
+.project-member li{margin:2px 0;overflow-wrap:anywhere}
+.project-no-members{margin:0;color:var(--mute);font-size:.84rem}
+@media(max-width:520px){.project-stats{grid-template-columns:1fr 1fr}.project-card-heading{flex-wrap:wrap}}
+
+
+/* Pièces jointes de la messagerie TIMORA */
+.chat-file-compose{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:12px;background:var(--bg)}
+.chat-file-label{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer;font-weight:650}
+#chat-file-name{flex:1;min-width:130px;color:var(--mute);font-size:.82rem;overflow-wrap:anywhere}
+.chat-image{display:block;max-width:min(100%,360px);max-height:260px;object-fit:contain;border-radius:10px;margin:5px 0}
+.chat-video{display:block;width:min(100%,420px);max-height:280px;background:#111;border-radius:10px;margin:5px 0}
+.chat-attachment{display:grid;gap:5px;overflow-wrap:anywhere}
+.chat-attachment a{color:var(--acc);font-weight:650}
+.chat-attachment a+a{margin-inline-start:8px}
+@media(max-width:650px){.chat-file-compose>*{flex:1 1 100%}.chat-file-compose button{width:100%}}
+
+
+/* Fiche projet enrichie et tableau de bord des affectations */
+.project-form{display:block;margin:12px 0 18px;padding:16px}
+.project-form-heading,.project-assignment-heading{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.project-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.project-form-grid label input{width:100%;min-width:0}
+.project-image-field{margin-top:12px;max-width:440px}
+.project-image-field input{width:100%;margin-top:4px}
+.project-form-actions{margin-top:12px;gap:9px}
+.project-dashboard{margin-top:18px}
+.project-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.project-dashboard-heading h3{margin:0}.project-dashboard-heading p{margin:4px 0}
+.project-dashboard-heading>span{font-size:.8rem;color:var(--mute)}
+.project-cover-image{display:block;width:100%;height:150px;object-fit:cover;border-radius:11px;margin-bottom:12px;background:var(--bg)}
+.project-location{display:grid;gap:3px;margin-top:6px;color:var(--mute);font-size:.78rem;overflow-wrap:anywhere}
+.project-assignment{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.project-assignment-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;margin:10px 0 12px}
+.project-assignment-option{display:flex;flex-direction:row;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:.82rem;min-width:0}
+.project-assignment-option input{width:auto;margin:0;accent-color:var(--acc)}
+.project-assignment-option span{display:flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}
+.project-assignment-option img{width:25px;height:25px;border-radius:50%;object-fit:cover}
+@media(max-width:760px){.project-form-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.project-form-grid{grid-template-columns:1fr}.project-assignment-options{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div id="bar"><strong class="top-brand" aria-label="TIMORA">TIMORA</strong><div id="top-user-area" class="top-user-area" aria-live="polite"></div><span aria-hidden="true">🌐</span><select id="lang" aria-label="Language"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select><span aria-hidden="true">🎨</span><select id="skin" aria-label="Theme"></select></div>
+<aside id="live-panel" class="live-panel" aria-live="polite">
+  <div class="live-block live-time-block"><span class="live-icon" aria-hidden="true">◷</span><div class="live-time-copy"><div class="live-label" id="live-clock-label">Heure actuelle</div><div class="live-clock" id="live-clock">--:--:--</div></div><div class="live-date" id="live-date">--</div></div>
+  <div class="live-search-wrap"><label class="live-label" for="project-search">Rechercher un projet</label><div class="live-search-field"><span aria-hidden="true">⌕</span><input id="project-search" type="search" placeholder="Nom du projet…" autocomplete="off" aria-label="Rechercher un projet"><button type="button" id="project-search-clear" aria-label="Effacer la recherche">×</button></div><div id="project-search-results" class="project-search-results" hidden></div></div>
+</aside>
+<main id="app">Chargement des données…</main><footer class="app-footer">Développé par <strong>Khalil Mhamdi</strong> | +216 56 693 452 | <a href="mailto:eng.khalilmhamdi@outlook.fr">eng.khalilmhamdi@outlook.fr</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://yiqeteuiwrxtqleepzcd.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_o6wnhwRsYCkPAAbsZB2cbg_MqRm8fXz';
+const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=s=>document.querySelector(s),C=['members','projects','tasks'],D={members:[],projects:[],tasks:[],groups:[],groupMembers:[],receipts:[]};
+let db=null,dl=null,me=null,tab='tasks',edit=null,projectEdit=null,msg='',loaded=new Set;
+let kpiFilters={project:'',member:'',start:'',end:'',status:'all'};
+let activityFilters={project:'',member:'',start:'',end:'',status:'active'};
+const NOTIF_KEY='timora-notification-state-v1';
+let notificationState={read:[],deleted:[],chatRead:[]},notificationOwner='';
+function loadNotificationStateForUser(){if(!me)return;const owner=String(me.id);if(owner===notificationOwner)return;notificationOwner=owner;try{notificationState={read:[],deleted:[],chatRead:[],...JSON.parse(localStorage.getItem(NOTIF_KEY+':'+owner)||'{}')}}catch(e){notificationState={read:[],deleted:[],chatRead:[]}}}
+function saveNotificationState(){try{if(me)localStorage.setItem(NOTIF_KEY+':'+me.id,JSON.stringify(notificationState))}catch(e){}}
+function markNotificationRead(id){if(String(id).startsWith('chat|')){const mid=String(id).slice(5);if(!notificationState.chatRead.includes(mid))notificationState.chatRead.push(mid)}else if(!notificationState.read.includes(id))notificationState.read.push(id);saveNotificationState();render(true)}
+function deleteNotification(id){if(String(id).startsWith('chat|')){const mid=String(id).slice(5);notificationState.chatRead=[...new Set([...notificationState.chatRead,mid])]}else{notificationState.deleted.push(id);notificationState.read=notificationState.read.filter(x=>x!==id)}saveNotificationState();render(true)}
+function deleteAllNotifications(){const ids=alerts().map(x=>x.id);for(const id of ids){if(String(id).startsWith('chat|'))notificationState.chatRead.push(String(id).slice(5));else notificationState.deleted.push(id)}notificationState.deleted=[...new Set(notificationState.deleted)];notificationState.chatRead=[...new Set(notificationState.chatRead)];notificationState.read=notificationState.read.filter(x=>!ids.includes(x));saveNotificationState();render(true)}
+const TAB_KEY='tm-active-tab';
+function getTab(){try{return localStorage.getItem(TAB_KEY)||'tasks'}catch(e){return 'tasks'}}
+function setTab(value){tab=value;try{localStorage.setItem(TAB_KEY,value)}catch(e){}}
+tab=getTab();
+const SESSION_KEY='tm-session';
+function getSession(){return ''}
+function setSession(id){}
+function restoreSession(){}
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=(d=new Date)=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const add=n=>iso(new Date(Date.now()+n*864e5));
+const uid=()=>crypto.randomUUID();
+const f=n=>(Math.round(n*10)/10).toLocaleString(lang==='en'?'en-GB':'fr-FR');
+const find=(c,id)=>D[c].find(x=>x.id===id)||{name:'?'};
+const days=(a,b)=>{if(!a||!b||b<a)return 0;let n=0;for(let d=new Date(a+'T12:00');iso(d)<=b;d.setDate(d.getDate()+1))if(d.getDay()%6)n++;return n};
+const hrs=t=>(+t.h||0)+(t.t0?(Date.now()-t.t0)/36e5:0);
+const late=t=>t.re?!!t.pe&&t.re>t.pe:!!t.pe&&iso()>t.pe;
+
+function fromProfile(p){return {id:p.id,name:p.full_name||p.email,email:p.email,role:p.role==='admin'?'admin':'contrib',rate:+p.hourly_rate||0,avatar:p.avatar_url||'',timezone:p.timezone||'UTC',lastSeenAt:p.last_seen_at||null};}
+function fromProject(p,memberships=[]){return {id:p.id,name:p.name,description:p.description||'',location:p.location||'',address:p.address||'',image:p.image_url||'',ps:p.start_date||'',pe:p.end_date||'',budget:+p.budget_hours||0,status:p.status||'active',memberIds:memberships.filter(x=>x.project_id===p.id).map(x=>x.member_id)};}
+function fromTask(t){return {id:t.id,pid:t.project_id,mid:t.member_id,title:t.title,description:t.description||'',ps:t.planned_start||'',pe:t.planned_end||'',rs:t.actual_start||'',re:t.actual_end||'',dp:+t.planned_hours||0,h:+t.actual_hours||0,t0:t.timer_started_at?Date.parse(t.timer_started_at):0,status:t.status||'todo'};}
+function toProject(p){return {id:p.id,name:p.name,description:p.description||null,location:p.location||null,address:p.address||null,image_url:p.image||null,start_date:p.ps||null,end_date:p.pe||null,budget_hours:+p.budget||0,status:p.status||'active',created_by:me.id};}
+function toTask(t){return {id:t.id,project_id:t.pid,member_id:t.mid,title:t.title,description:t.description||null,planned_start:t.ps||null,planned_end:t.pe||null,actual_start:t.rs||null,actual_end:t.re||null,planned_hours:+t.dp||0,actual_hours:+t.h||0,timer_started_at:t.t0?new Date(t.t0).toISOString():null,status:t.status||(t.re?'done':t.rs?'in_progress':'todo'),created_by:me.id};}
+async function loadCloudData(){
+  if(!supabaseClient)throw new Error('Le SDK Supabase ne se charge pas. Vérifiez la connexion Internet.');
+  const {data:{user},error:authErr}=await supabaseClient.auth.getUser();if(authErr)throw authErr;
+  if(!user){me=null;D.members=[];D.projects=[];D.tasks=[];loaded=new Set(C);render(true);return;}
+  const [pr,po,pm,ta,ms,gr,gm,rc]=await Promise.all([
+    supabaseClient.from('profiles').select('*').order('full_name'),
+    supabaseClient.from('projects').select('*').order('created_at'),
+    supabaseClient.from('project_members').select('*'),
+    supabaseClient.from('tasks').select('*').order('created_at'),
+    supabaseClient.from('messages').select('*').order('created_at').limit(500),
+    supabaseClient.from('chat_groups').select('*').order('created_at'),
+    supabaseClient.from('chat_group_members').select('*'),
+    supabaseClient.from('message_receipts').select('*')
+  ]);
+  for(const r of [pr,po,pm,ta,ms,gr,gm,rc])if(r.error)throw r.error;
+  D.members=(pr.data||[]).map(fromProfile);D.projects=(po.data||[]).map(x=>fromProject(x,pm.data||[]));D.tasks=(ta.data||[]).map(fromTask);
+  D.groups=gr.data||[];D.groupMembers=gm.data||[];D.receipts=rc.data||[];
+  localChat=(ms.data||[]).map(m=>{const receipts=D.receipts.filter(r=>r.message_id===m.id);return {id:m.id,sender:m.sender_id,user:(pr.data||[]).find(p=>p.id===m.sender_id)?.full_name||'Membre',conv:m.conversation_key,type:m.message_type||'text',text:m.body||'',filePath:m.file_path||'',fileName:m.file_name||'',date:new Date(m.created_at).toLocaleString(),receipts,deliveredCount:receipts.filter(r=>r.delivered_at).length,readCount:receipts.filter(r=>r.read_at).length,totalRecipients:receipts.length};});
+  me=D.members.find(x=>x.id===user.id)||null;loaded=new Set(C);
+  if(!me)throw new Error('Votre compte Auth existe, mais aucun profil TIMORA ne lui est associé.');
+  // Accusé de distribution dès que le destinataire est connecté.
+  const incoming= D.receipts.filter(r=>r.recipient_id===me.id&&!r.delivered_at).map(r=>r.message_id);
+  if(incoming.length){await supabaseClient.from('message_receipts').update({delivered_at:new Date().toISOString()}).eq('recipient_id',me.id).in('message_id',incoming).is('delivered_at',null);}
+  if(chatOpen){const activeIds=localChat.filter(m=>m.conv===chatConversationKey()&&m.sender!==me.id).map(m=>m.id);const unread=D.receipts.filter(r=>r.recipient_id===me.id&&!r.read_at&&activeIds.includes(r.message_id)).map(r=>r.message_id);if(unread.length){await supabaseClient.from('message_receipts').update({delivered_at:new Date().toISOString(),read_at:new Date().toISOString()}).eq('recipient_id',me.id).in('message_id',unread).is('read_at',null);}}
+  render(true);
+}
+let cloudChannel=null,cloudLoading=false;
+function subscribeCloud(){
+  if(cloudChannel)supabaseClient.removeChannel(cloudChannel);
+  cloudChannel=supabaseClient.channel('timora-live-'+me.id)
+   .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>refreshCloudQuietly())
+   .on('postgres_changes',{event:'*',schema:'public',table:'projects'},()=>refreshCloudQuietly())
+   .on('postgres_changes',{event:'*',schema:'public',table:'project_members'},()=>refreshCloudQuietly())
+   .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},()=>refreshCloudQuietly())
+   .on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>refreshCloudQuietly())
+   .on('postgres_changes',{event:'*',schema:'public',table:'chat_groups'},()=>refreshCloudQuietly())
+   .on('postgres_changes',{event:'*',schema:'public',table:'chat_group_members'},()=>refreshCloudQuietly())
+   .on('postgres_changes',{event:'*',schema:'public',table:'message_receipts'},()=>refreshCloudQuietly())
+   .subscribe();
+}
+async function refreshCloudQuietly(){if(cloudLoading||!me)return;cloudLoading=true;try{await loadCloudData()}catch(e){console.error('TIMORA realtime refresh:',e)}finally{cloudLoading=false}}
+async function save(c,o){
+  try{
+    let error=null;
+    if(c==='projects'){
+      const {error:e}=await supabaseClient.from('projects').upsert(toProject(o));error=e;
+      if(!error&&Array.isArray(o.memberIds)){
+        const {error:de}=await supabaseClient.from('project_members').delete().eq('project_id',o.id);if(de)throw de;
+        if(o.memberIds.length){const {error:ie}=await supabaseClient.from('project_members').insert(o.memberIds.map(member_id=>({project_id:o.id,member_id})));if(ie)throw ie;}
+      }
+    }else if(c==='tasks')({error}=await supabaseClient.from('tasks').upsert(toTask(o)));
+    else if(c==='members'){if(!D.members.some(x=>x.id===o.id))throw new Error('Créez d’abord le compte dans Supabase → Authentication → Users ; son profil sera créé automatiquement.');const {error:e}=await supabaseClient.from('profiles').update({full_name:o.name,role:o.role==='admin'?'admin':'contributor',hourly_rate:+o.rate||0,avatar_url:o.avatar||null}).eq('id',o.id);error=e;}
+    if(error)throw error;
+    await loadCloudData();msg='';
+  }catch(e){console.error(e);msg='Enregistrement refusé par Supabase : '+(e.message||e.code||'vérifiez les autorisations RLS.');}
+  render(true);
+}
+async function del(c,id){
+  try{
+    let error=null;
+    if(c==='projects'){
+      const {error:e1}=await supabaseClient.from('tasks').delete().eq('project_id',id);if(e1)throw e1;
+      const {error:e2}=await supabaseClient.from('project_members').delete().eq('project_id',id);if(e2)throw e2;
+      const {error:e3}=await supabaseClient.from('projects').delete().eq('id',id);error=e3;
+    }else if(c==='members'){
+      msg='Pour supprimer un collaborateur, révoquez son compte dans Supabase Auth après avoir réaffecté ses tâches.';render(true);return;
+    }else ({error}=await supabaseClient.from('tasks').delete().eq('id',id));
+    if(error)throw error;
+    if(c==='members'&&me&&me.id===id){await supabaseClient.auth.signOut();me=null;}
+    await loadCloudData();msg='';
+  }catch(e){console.error(e);msg='Suppression refusée par Supabase : '+(e.message||e.code||'vérifiez les autorisations RLS.');}
+  render(true);
+}
+
+async function init(){
+  if(!supabaseClient){$('#app').textContent='Impossible de charger Supabase JS. Vérifiez la connexion Internet et rechargez TIMORA.';return;}
+  try{await loadCloudData();if(me)subscribeCloud();}
+  catch(e){console.error(e);msg='Connexion Supabase impossible : '+(e.message||e.code||'erreur inconnue');loaded=new Set(C);render(true);}
+  supabaseClient.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='SIGNED_OUT'){me=null;D.members=[];D.projects=[];D.tasks=[];loaded=new Set(C);render(true);}
+    else if(event==='SIGNED_IN'&&session){try{await loadCloudData();if(me)subscribeCloud();}catch(e){msg=e.message||'Chargement du profil impossible.';render(true);}}
+  });
+}
+function alerts(){
+  const out=[];
+  D.tasks.filter(t=>me.role==='admin'||t.mid===me.id).forEach(t=>{
+    const h=hrs(t),a=(k,x)=>{const id=[t.id,k,x].join('|');if(!notificationState.deleted.includes(id))out.push({id,t,k,x,read:notificationState.read.includes(id)})};
+    if(late(t))a('bad',t.re?'Terminée après la fin prévue':'Délai dépassé');
+    else if(!t.rs&&iso()>t.ps)a('warn','Début prévu dépassé');
+    if(t.dp&&h>t.dp)a('bad','Budget d’heures dépassé ('+f(h)+' / '+t.dp+' h)');
+    else if(t.dp&&h>=t.dp*.8&&!t.re)a('warn','80 % du budget d’heures atteint');
+  });
+  (localChat||[]).forEach(m=>{
+    if(!m.id||m.sender===me.id||notificationState.chatRead.includes(m.id))return;
+    const conv=m.conv||'group',isRecipient=conv==='group'||(conv.startsWith('dm:')&&conv.split(':').includes(String(me.id)));
+    if(!isRecipient)return;
+    const sender=find('members',m.sender);
+    const preview=m.type==='file'?'Fichier reçu : '+(m.fileName||'pièce jointe'):m.type==='audio'?'Message audio reçu':(m.text||'Nouveau message');
+    out.push({id:'chat|'+m.id,t:{title:preview,mid:m.sender},k:'chat',x:'Nouveau message de '+(sender.name||m.user||'un membre'),read:false,chatConv:conv,sender:m.sender});
+  });
+  return out;
+}
+function mail(t,x){
+  const to=find('members',t.mid).email||'',cc=D.members.filter(m=>m.role==='admin'&&m.email).map(m=>m.email).join(',');
+  return 'mailto:'+encodeURIComponent(to)+'?cc='+encodeURIComponent(cc)+'&subject='+encodeURIComponent(L('Alerte : ')+t.title)+'&body='+encodeURIComponent(L(x)+'\n'+L('Tâche')+': '+t.title+'\n'+L('Intervenant')+': '+find('members',t.mid).name+'\n'+L('Fin prévue')+': '+t.pe);
+}
+function kpi(ts){
+  const done=ts.filter(t=>t.re),ot=done.filter(t=>t.re<=t.pe).length,est=done.reduce((s,t)=>s+(+t.dp||0),0),real=done.reduce((s,t)=>s+hrs(t),0);
+  const eff=real?est/real*100:null,onT=done.length?ot/done.length*100:null;
+  return {n:ts.length,done:done.length,eff,onT,score:eff!=null&&onT!=null?(Math.min(eff,100)+onT)/2:null,
+    late:ts.filter(t=>!t.re&&late(t)).length,hp:ts.reduce((s,t)=>s+(+t.dp||0),0),hr:ts.reduce((s,t)=>s+hrs(t),0),
+    cp:ts.reduce((s,t)=>s+(+t.dp||0)*(+find('members',t.mid).rate||0),0),cr:ts.reduce((s,t)=>s+hrs(t)*(+find('members',t.mid).rate||0),0)};
+}
+const pc=v=>v==null?'<small>n/a</small>':'<b class="'+(v>=85?'ok':v>=60?'warn':'bad')+'">'+f(v)+' %</b>';
+const table=(h,r)=>'<div class="sc box"><table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+(r.join('')||'<tr><td colspan="'+h.length+'">Rien à afficher pour le moment.</td></tr>')+'</table></div>';
+const tr=a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+const inp=(n,l,v='',type='text',ex='required')=>`<label>${l}<input name="${n}" type="${type}" value="${E(v)}" ${ex}></label>`;
+const sel=(n,l,arr,v)=>`<label>${l}<select name="${n}" required>${arr.map(o=>`<option value="${E(o.id)}" ${o.id===v?'selected':''}>${E(o.name)}</option>`).join('')}</select></label>`;
+const btn=(a,l,id='',c='')=>`<button type="button" data-a="${a}" data-id="${E(id)}" class="${c}">${l}</button>`;
+const form=(k,body,l)=>`<form data-f="${k}" class="box row">${body}<button class="p">${l}</button></form>`;
+const memberForm=(m={},first)=>form('member',inp('name','Nom',m.name)+inp('email','E-mail',m.email,'email','required readonly')+(first?'':sel('role','Accès',[{id:'contrib',name:'Contributeur'},{id:'admin',name:'Administrateur'}],m.role))+inp('rate','Coût horaire (TND)',m.rate||0,'number','min="0" step="any"')+`<label class="avatar-field">Photo du membre (facultatif)<input name="avatarFile" type="file" accept="image/*"><small>Choisir une photo ou une image depuis votre ordinateur.</small>${m.avatar?`<img class="avatar-preview" src="${m.avatar}" alt="Photo actuelle">`:''}</label>`,first?'Créer le compte admin':'Enregistrer le profil');
+
+function taskView(){
+  const adm=me.role==='admin',ts=D.tasks.filter(t=>adm||t.mid===me.id).sort((a,b)=>a.ps.localeCompare(b.ps));
+  const all=ts.flatMap(t=>[t.ps,t.pe,t.rs,t.re]).filter(Boolean).sort(),min=Date.parse(all[0]),span=Date.parse(all.at(-1))-min+864e5;
+  const bar=(a,b,c)=>a?`<i class="${c}" style="inset-inline-start:${(Date.parse(a)-min)/span*100}%;width:${Math.max(0,Date.parse(b)-Date.parse(a)+864e5)/span*100}%"></i>`:'';
+  let h='';
+  if(edit){const t=D.tasks.find(x=>x.id===edit)||{ps:iso(),pe:add(4),dp:8,h:0};
+    const dis=adm?'required':'readonly';
+    h+=form('task',inp('title','Tâche',t.title,'text',dis)+(adm?sel('pid','Projet',D.projects,t.pid)+sel('mid','Intervenant',D.members,t.mid):'')+inp('ps','Début prévu',t.ps,'date',dis)+inp('pe','Fin prévue',t.pe,'date',dis)+inp('dp','Charge prévue (h)',t.dp,'number',dis+' min="0" step="any"')+inp('rs','Début réel',t.rs,'date','')+inp('re','Fin réelle',t.re,'date','')+inp('h','Heures réelles',Math.round(hrs(t)*100)/100,'number','min="0" step="any"'),'Enregistrer la tâche')+btn('cancel','Annuler');
+  }else{
+    h+='<div class="task-toolbar">';
+    if(adm) h+=D.projects.length?btn('new','Nouvelle tâche','','p'):'<span>Créez d’abord un projet dans l’onglet « Équipe et projets ».</span>';
+    h+=btn('excel','Exporter KPI + planning vers Excel','','p');
+    h+='</div>';
+  }
+  h+='<p><small>Barres : gris = prévu, bleu = réel, rouge = en retard. Les durées en jours excluent samedi et dimanche.</small></p>';
+  return h+table(['Tâche','Début / fin prévus','Début / fin réels','Durée prévue','Durée réelle','Planning','Actions'],ts.map(t=>tr([
+    `<b>${E(t.title)}</b><br><small>${E(find('projects',t.pid).name)}, ${E(find('members',t.mid).name)}</small><br><span class="${late(t)?'bad':t.re?'ok':''}">${t.re?(late(t)?'Terminée en retard':'Terminée'):late(t)?'En retard':t.rs?'En cours':'À faire'}</span>`,
+    E(t.ps)+'<br>'+E(t.pe),E(t.rs||'—')+'<br>'+E(t.re||'—'),
+    days(t.ps,t.pe)+' j<br>'+f(+t.dp)+' h',(t.rs?days(t.rs,t.re||iso()):0)+' j<br>'+f(hrs(t))+' h',
+    `<div class="g">${bar(t.ps,t.pe,'a')}${bar(t.rs,t.re||(t.rs&&iso()),late(t)?'b late':'b')}</div>`,
+    (t.re?'':btn(t.t0?'stop':'start',t.t0?'Arrêter le chrono':'Démarrer',t.id,t.t0?'p':'')+' '+btn('done','Terminer',t.id))+' '+btn('edit','Modifier',t.id)+(adm?' '+btn('dt','Supprimer',t.id):'')
+  ])));
+}
+function getKpiFilteredTasks(){
+  const adm=me.role==='admin';
+  return D.tasks.filter(t=>{
+    if(!adm&&t.mid!==me.id)return false;
+    if(kpiFilters.project&&t.pid!==kpiFilters.project)return false;
+    if(adm&&kpiFilters.member&&t.mid!==kpiFilters.member)return false;
+    if(kpiFilters.start&&t.pe&&t.pe<kpiFilters.start)return false;
+    if(kpiFilters.end&&t.ps&&t.ps>kpiFilters.end)return false;
+    if(kpiFilters.status==='done'&&!t.re)return false;
+    if(kpiFilters.status==='progress'&&(t.re||(!t.rs&&!t.t0)))return false;
+    if(kpiFilters.status==='late'&&(t.re||!late(t)))return false;
+    if(kpiFilters.status==='todo'&&(t.re||t.rs||t.t0||late(t)))return false;
+    return true;
+  });
+}
+function kpiFilterView(){
+  const adm=me.role==='admin';
+  const options=(items,value,label)=>items.map(x=>`<option value="${E(x.id)}" ${x.id===value?'selected':''}>${E(x.name)}</option>`).join('');
+  return `<section class="kpi-filters"><strong style="width:100%">${L('Filtres KPI et budgets')}</strong>
+    <label>${L('Projet')}<select id="kf-project"><option value="">${L('Tous les projets')}</option>${options(D.projects,kpiFilters.project)}</select></label>
+    ${adm?`<label>${L('Intervenant')}<select id="kf-member"><option value="">${L('Tous les intervenants')}</option>${options(D.members,kpiFilters.member)}</select></label>`:''}
+    <label>${L('Date de début')}<input id="kf-start" type="date" value="${E(kpiFilters.start)}"></label>
+    <label>${L('Date de fin')}<input id="kf-end" type="date" value="${E(kpiFilters.end)}"></label>
+    <label>${L('Statut')}<select id="kf-status"><option value="all" ${kpiFilters.status==='all'?'selected':''}>${L('Tous les statuts')}</option><option value="todo" ${kpiFilters.status==='todo'?'selected':''}>${L('À faire')}</option><option value="progress" ${kpiFilters.status==='progress'?'selected':''}>${L('En cours')}</option><option value="done" ${kpiFilters.status==='done'?'selected':''}>${L('Terminée')}</option><option value="late" ${kpiFilters.status==='late'?'selected':''}>${L('En retard')}</option></select></label>
+    <div class="filter-actions"><button type="button" class="p" data-a="kpi-apply">${L('Appliquer les filtres')}</button><button type="button" data-a="kpi-reset">${L('Réinitialiser')}</button></div>
+  </section>`;
+}
+function applyKPIFilters(){
+  const start=$('#kf-start')?.value||'',end=$('#kf-end')?.value||'';
+  if(start&&end&&start>end){msg=L('La date de début doit être antérieure ou égale à la date de fin.');return render(true)}
+  kpiFilters={project:$('#kf-project')?.value||'',member:$('#kf-member')?.value||'',start,end,status:$('#kf-status')?.value||'all'};
+  msg='';render(true);
+}
+function resetKPIFilters(){kpiFilters={project:'',member:'',start:'',end:'',status:'all'};msg='';render(true)}
+function kpiView(){
+  const adm=me.role==='admin',mine=getKpiFilteredTasks();
+  const ms=adm?D.members.filter(m=>!kpiFilters.member||m.id===kpiFilters.member):[me];
+  const projects=D.projects.filter(p=>!kpiFilters.project||p.id===kpiFilters.project);
+  const g=kpi(mine);
+  const cells=k=>[k.done+' / '+k.n,f(k.hp)+' h',f(k.hr)+' h',pc(k.eff),pc(k.onT),k.late,pc(k.score)];
+  const H=['Terminées','Prévu','Réel','Efficacité','Délais tenus','En retard','Rendement'];
+  return kpiFilterView()+'<div class="task-toolbar">'+btn('excel','Exporter les résultats Excel','','p')+'</div>'+dash(g,ms,mine)+'<h2>Vue globale</h2>'+table(H,[tr(cells(g))])+'<p><small>Efficacité = heures prévues ÷ heures réelles des tâches terminées. Rendement = moyenne de l’efficacité (plafonnée à 100 %) et des délais tenus.</small></p>'
+   +'<h2>Par intervenant</h2>'+table(['Intervenant',...H],ms.map(m=>tr([E(m.name),...cells(kpi(mine.filter(t=>t.mid===m.id)))])))
+   +'<h2>Par intervenant et par projet</h2>'+table(['Projet','Intervenant',...H],projects.flatMap(p=>ms.map(m=>{const x=mine.filter(t=>t.pid===p.id&&t.mid===m.id);return x.length?tr([E(p.name),E(m.name),...cells(kpi(x))]):''})))
+   +(adm?'<h2>Budget par projet</h2>'+table(['Projet','Heures prévues','Heures réelles','Consommé','Coût prévu','Coût réel'],projects.map(p=>{const k=kpi(mine.filter(t=>t.pid===p.id)),u=k.hp?k.hr/k.hp*100:0;return tr([E(p.name),f(k.hp),f(k.hr),`<b class="${u>100?'bad':u>=80?'warn':'ok'}">${f(u)} %</b>`,f(k.cp)+' TND',f(k.cr)+' TND'])}))+btn('csv','Exporter les tâches en CSV'):'');
+}
+const W=`Créez le premier compte administrateur.|Create the first administrator account.|أنشئ أول حساب مدير.
+Accès administrateur ou contributeur|Administrator or contributor access|دخول المدير أو المساهم
+Charger un exemple (PIN admin 1234, contributeur 0000)|Load sample data (admin PIN 1234, contributor 0000)|تحميل مثال (رمز المدير 1234، المساهم 0000)
+Créer le compte admin|Create admin account|إنشاء حساب المدير
+Compte|Account|الحساب
+Code PIN|PIN code|الرمز السري
+Se connecter|Sign in|تسجيل الدخول
+Se déconnecter|Sign out|تسجيل الخروج
+Code PIN incorrect.|Wrong PIN.|الرمز السري غير صحيح.
+Planning et suivi|Planning & tracking|التخطيط والمتابعة
+KPI et budgets|KPIs & budgets|المؤشرات والميزانيات
+Équipe et projets|Team & projects|الفريق والمشاريع
+Voir|View|عرض
+Nouvelle tâche|New task|مهمة جديدة
+Créez d’abord un projet dans l’onglet « Équipe et projets ».|First create a project in “Team & projects”.|أنشئ مشروعًا أولًا في «الفريق والمشاريع».
+Barres : gris = prévu, bleu = réel, rouge = en retard. Les durées en jours excluent samedi et dimanche.|Bars: grey = planned, colour = actual, red = late. Day counts exclude weekends.|الأشرطة: رمادي = المخطط، ملون = الفعلي، أحمر = متأخر. لا تشمل الأيام السبت والأحد.
+Tâche|Task|المهمة
+Projet|Project|المشروع
+Intervenant|Member|المنفذ
+Début / fin prévus|Planned start / end|البداية / النهاية المخططة
+Début / fin réels|Actual start / end|البداية / النهاية الفعلية
+Début prévu|Planned start|البداية المخططة
+Fin prévue|Planned end|النهاية المخططة
+Début réel|Actual start|البداية الفعلية
+Fin réelle|Actual end|النهاية الفعلية
+Charge prévue (h)|Planned hours|الساعات المخططة
+Heures réelles|Actual hours|الساعات الفعلية
+Durée prévue|Planned duration|المدة المخططة
+Durée réelle|Actual duration|المدة الفعلية
+Planning|Timeline|الجدول الزمني
+Actions|Actions|الإجراءات
+Terminée en retard|Completed late|اكتملت متأخرة
+Terminée|Completed|مكتملة
+En retard|Late|متأخرة
+En cours|In progress|قيد التنفيذ
+À faire|To do|للإنجاز
+Démarrer|Start|ابدأ
+Arrêter le chrono|Stop timer|أوقف المؤقت
+Terminer|Finish|إنهاء
+Modifier|Edit|تعديل
+Supprimer|Delete|حذف
+Confirmer|Confirm|تأكيد
+Annuler|Cancel|إلغاء
+Enregistrer la tâche|Save task|حفظ المهمة
+Rien à afficher pour le moment.|Nothing to show yet.|لا توجد بيانات بعد.
+Vue globale|Overview|نظرة عامة
+Terminées|Completed|المكتملة
+Prévu|Planned|المخطط
+Réel|Actual|الفعلي
+Efficacité|Efficiency|الكفاءة
+Délais tenus|On time|الالتزام بالمواعيد
+Rendement|Performance|المردودية
+Efficacité = heures prévues ÷ heures réelles des tâches terminées. Rendement = moyenne de l’efficacité (plafonnée à 100 %) et des délais tenus.|Efficiency = planned ÷ actual hours of completed tasks. Performance = average of efficiency (capped at 100%) and on-time rate.|الكفاءة = الساعات المخططة ÷ الفعلية للمهام المكتملة. المردودية = متوسط الكفاءة (بحد 100%) ونسبة الالتزام.
+Par intervenant|By member|حسب المنفذ
+Par intervenant et par projet|By member and project|حسب المنفذ والمشروع
+Budget par projet|Budget by project|ميزانية المشاريع
+Heures prévues|Planned hours|الساعات المخططة
+Consommé|Used|المستهلك
+Coût prévu|Planned cost|التكلفة المخططة
+Coût réel|Actual cost|التكلفة الفعلية
+Exporter les tâches en CSV|Export tasks to CSV|تصدير المهام CSV
+Rendement par intervenant|Performance by member|مردودية المنفذين
+Heures par projet (réel, puis prévu)|Hours by project (actual, then planned)|ساعات المشاريع (الفعلية ثم المخططة)
+Alerte|Alert|التنبيه
+E-mail|Email|البريد
+Préparer l’e-mail|Draft email|تحضير البريد
+Terminée après la fin prévue|Completed after planned end|اكتملت بعد الموعد
+Délai dépassé|Deadline passed|تجاوز الموعد
+Début prévu dépassé|Planned start missed|فات موعد البدء
+80 % du budget d’heures atteint|80% of hour budget reached|بلغت 80% من ميزانية الساعات
+Membres|Members|الأعضاء
+Projets|Projects|المشاريع
+Nom|Name|الاسم
+Accès|Access|الصلاحية
+Contributeur|Contributor|مساهم
+Administrateur|Administrator|مدير
+Coût horaire (TND)|Hourly cost (TND)|كلفة الساعة (د.ت)
+Coût/h|Cost/h|الكلفة/س
+Enregistrer le membre|Save member|حفظ العضو
+Nom du projet|Project name|اسم المشروع
+Ajouter le projet|Add project|إضافة المشروع
+Tâches|Tasks|المهام
+Vérifiez les dates : une fin doit suivre son début.|Check the dates: an end must follow its start.|تحقق من التواريخ: النهاية بعد البداية.
+Enregistrement non effectué : vérifiez vos droits d’accès ou l’espace disponible.|Not saved: check your access rights or storage space.|لم يتم الحفظ: تحقق من الصلاحيات أو المساحة.
+Suppression refusée.|Deletion refused.|تم رفض الحذف.\nFiltres KPI et budgets|KPI and budget filters|مرشحات المؤشرات والميزانيات\nTous les projets|All projects|كل المشاريع\nTous les intervenants|All members|كل المساهمين\nDate de début|Start date|تاريخ البداية\nDate de fin|End date|تاريخ النهاية\nStatut|Status|الحالة\nTous les statuts|All statuses|كل الحالات\nAppliquer les filtres|Apply filters|تطبيق المرشحات\nRéinitialiser|Reset|إعادة ضبط\nExporter les résultats Excel|Export filtered results to Excel|تصدير النتائج إلى Excel\nLa date de début doit être antérieure ou égale à la date de fin.|The start date must be earlier than or equal to the end date.|يجب أن يكون تاريخ البداية قبل أو يساوي تاريخ النهاية.
+Notifications|Notifications|الإشعارات
+Supprimer toutes|Delete all|حذف الكل
+Supprimer|Delete|حذف
+Lue|Read|مقروء
+Non lue|Unread|غير مقروء
+Aucune notification.|No notifications.|لا توجد إشعارات.
+Photo du membre (facultatif)|Member photo (optional)|صورة العضو (اختياري)
+Choisir une photo ou une image depuis votre ordinateur.|Choose a photo or image from your computer.|اختر صورة من جهاز الكمبيوتر.
+Projets et activités en cours|Ongoing projects and activities|المشاريع والأنشطة الجارية
+Filtrez les activités par projet, intervenant et période.|Filter activities by project, member and period.|تصفية الأنشطة حسب المشروع والعضو والفترة.
+Projet|Project|المشروع
+Intervenant|Team member|العضو
+Du|From|من
+Au|To|إلى
+État|State|الحالة
+Toutes les activités en cours|All ongoing activities|كل الأنشطة الجارية
+Chronomètre actif|Timer running|المؤقت يعمل
+Démarrées sans chronomètre|Started without timer|بدأت دون مؤقت
+Appliquer|Apply|تطبيق
+Réinitialiser|Reset|إعادة ضبط
+activité(s) affichée(s).|activities displayed.|نشاط معروض.
+Aucune activité ne correspond aux filtres.|No activities match the filters.|لا توجد أنشطة تطابق عوامل التصفية.
+La photo doit faire moins de 2 Mo.|The photo must be smaller than 2 MB.|يجب أن يكون حجم الصورة أقل من 2 ميغابايت.
+Veuillez choisir un fichier image.|Please choose an image file.|يرجى اختيار ملف صورة.
+`;
+const K=Object.fromEntries(W.split('\n').map(l=>{const [a,b,c]=l.split('|');return [a,{en:b,ar:c}]}));
+const R=[[/, administrateur/,', administrator','، مدير'],[/, contributeur/,', contributor','، مساهم'],[/\(contributeur\)/,'(contributor)','(مساهم)'],[/\(admin\)/,'(admin)','(مدير)'],[/^Notifications \((\d+)\)/,'Notifications ($1)','الإشعارات ($1)'],[/^(\d+) alerte\(s\) à traiter\./,'$1 alert(s) to handle.','$1 تنبيه للمعالجة.'],[/^Budget d’heures dépassé/,'Hour budget exceeded','تجاوز ميزانية الساعات'],[/^([\d\s,.]+) j$/,'$1 d','$1 يوم'],[/^Alerte : /,'Alert: ','تنبيه: ']];
+let lang='fr',skin='auto';
+try{lang=localStorage.getItem('tm-lang')||lang;skin=localStorage.getItem('tm-skin')||skin}catch(e){}
+const L=x=>{if(lang==='fr')return x;const k=x.trim();if(K[k])return x.replace(k,K[k][lang]);return R.reduce((v,r)=>v.replace(r[0],r[lang==='en'?1:2]),x)};
+function tx(){const w=document.createTreeWalker($('#app'),4);let n;while(n=w.nextNode()){const v=L(n.data);if(v!==n.data)n.data=v}}
+const SK={auto:['Auto','Auto','تلقائي'],ocean:['Océan','Ocean','المحيط'],emerald:['Émeraude','Emerald','الزمرد'],violet:['Violet','Violet','البنفسجي'],sunset:['Couchant','Sunset','الغروب'],night:['Nuit','Night','الليل'],carbon:['Carbone','Carbon','الكربون'],teal:['Lagune','Lagoon','البحيرة'],rose:['Rose','Rose','وردي'],lavender:['Lavande','Lavender','الخزامى'],forest:['Forêt','Forest','الغابة'],amber:['Ambre','Amber','كهرماني'],slate:['Ardoise','Slate','الأردواز']};
+function prefs(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.dataset.skin=skin;const i=['fr','en','ar'].indexOf(lang);$('#skin').innerHTML=Object.entries(SK).map(([k,v])=>`<option value="${k}">${v[i]}</option>`).join('');$('#skin').value=skin;$('#lang').value=lang}
+prefs();
+updateLivePanel();
+setInterval(updateLivePanel,1000);
+$('#bar').addEventListener('change',()=>{lang=$('#lang').value;skin=$('#skin').value;try{localStorage.setItem('tm-lang',lang);localStorage.setItem('tm-skin',skin)}catch(e){}prefs();render(true)});
+function dash(g,ms,ts){
+  const ring=(t,v)=>`<div class="box"><div class="ring" style="--v:${Math.min(v||0,100)}"><b>${v==null?'—':Math.round(v)+'%'}</b></div><span>${t}</span></div>`;
+  const num=(t,v,c='')=>`<div class="box"><span class="num ${c}">${v}</span><span>${t}</span></div>`;
+  const visibleProjects=D.projects.filter(p=>ts.some(t=>t.pid===p.id));
+  const max=Math.max(1,...visibleProjects.map(p=>{const k=kpi(ts.filter(t=>t.pid===p.id));return Math.max(k.hp,k.hr)}));
+  return `<div class="cards">${ring('Rendement',g.score)}${ring('Efficacité',g.eff)}${ring('Délais tenus',g.onT)}${num('Terminées',g.done+' / '+g.n)}${num('En retard',g.late,g.late?'bad':'ok')}${num('Heures réelles',f(g.hr))}</div><div class="cards" style="align-items:start"><div class="box" style="display:block"><b>Rendement par intervenant</b>${ms.map(m=>{const v=kpi(ts.filter(t=>t.mid===m.id)).score;return `<div class="hb">${E(m.name)}: ${v==null?'—':Math.round(v)+'%'}<div><i style="width:${v||0}%"></i></div></div>`}).join('')}</div><div class="box" style="display:block"><b>Heures par projet (réel, puis prévu)</b>${visibleProjects.map(p=>{const k=kpi(ts.filter(t=>t.pid===p.id));return `<div class="hb">${E(p.name)}: ${f(k.hr)} / ${f(k.hp)} h<div><i style="width:${k.hr/max*100}%"></i></div><div><i style="width:${k.hp/max*100}%"></i></div></div>`}).join('')}</div></div>`;
+}
+function updateLivePanel(){
+  const now=new Date();
+  const clock=$('#live-clock'),date=$('#live-date');
+  if(!clock||!date)return;
+  clock.textContent=now.toLocaleTimeString(lang==='en'?'en-GB':lang==='ar'?'ar-TN':'fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  date.textContent=now.toLocaleDateString(lang==='en'?'en-GB':lang==='ar'?'ar-TN':'fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  $('#live-clock-label').textContent=lang==='en'?'Current time':lang==='ar'?'الوقت الحالي':'Heure actuelle';
+}
+function showProjectSearch(){
+  const input=$('#project-search'),box=$('#project-search-results');
+  if(!input||!box)return;
+  const q=input.value.trim().toLocaleLowerCase(lang==='ar'?'ar-TN':'fr-FR');
+  if(!q){box.hidden=true;box.innerHTML='';return;}
+  const matches=D.projects.filter(p=>String(p.name||'').toLocaleLowerCase(lang==='ar'?'ar-TN':'fr-FR').includes(q)).slice(0,12);
+  box.innerHTML=matches.length?matches.map(p=>`<button type="button" data-project-open="${E(p.id)}"><strong>${E(p.name)}</strong><small>${D.tasks.filter(t=>t.pid===p.id).length} tâche(s)</small></button>`).join(''):`<div class="project-search-empty">${lang==='en'?'No matching project.':lang==='ar'?'لا يوجد مشروع مطابق.':'Aucun projet correspondant.'}</div>`;
+  box.hidden=false;
+}
+$('#project-search')?.addEventListener('input',showProjectSearch);
+$('#project-search-clear')?.addEventListener('click',()=>{const input=$('#project-search');if(input){input.value='';input.focus()}showProjectSearch()});
+$('#project-search')?.addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';showProjectSearch()}if(e.key==='Enter'){const first=$('#project-search-results button[data-project-open]');if(first)first.click()}});
+document.addEventListener('click',e=>{
+  const pick=e.target.closest('[data-project-open]');
+  if(pick){kpiFilters.project=pick.dataset.projectOpen;setTab('kpi');edit=null;const input=$('#project-search');if(input)input.value='';const box=$('#project-search-results');if(box)box.hidden=true;render(true);return;}
+  if(!e.target.closest('.live-search-wrap')){const box=$('#project-search-results');if(box)box.hidden=true;}
+});
+function teamView(){
+  const members=D.members.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  return '<div class="page-heading"><div><h2>Équipe</h2><p><small>Gestion des profils, rôles, coûts horaires et photos. Pour créer un nouvel accès, ajoutez d’abord l’utilisateur dans Supabase → Authentication → Users ; son profil sera synchronisé automatiquement.</small></p></div><span class="page-count">'+members.length+' membre(s)</span></div>'+
+    memberForm(D.members.find(m=>m.id===edit))+
+    table(['Photo','Nom','E-mail','Accès','Coût/h (TND)','Actions'],members.map(m=>tr([
+      m.avatar?`<img class="member-avatar" src="${m.avatar}" alt="Photo de ${E(m.name)}">`:'<span class="member-avatar" style="display:inline-grid;place-items:center">👤</span>',
+      E(m.name),E(m.email),m.role==='admin'?'Administrateur':'Contributeur',E(m.rate??0),
+      btn('edit','Modifier',m.id)+(me.role==='admin'&&m.id!==me.id?btn('dm','Supprimer',m.id):'')
+    ])));
+}
+function projectForm(p={}){
+  return `<form data-f="project" class="box project-form"><div class="project-form-heading"><strong>${p.id?'Modifier le projet':'Créer un projet'}</strong><small>Renseignez les informations du projet et son visuel.</small></div>
+    <div class="project-form-grid">${inp('name','Nom du projet',p.name||'')}${inp('location','Ville / lieu',p.location||'','text','')}${inp('address','Adresse du projet',p.address||'','text','')}</div>
+    <label class="project-image-field">Image du projet (facultatif)<input name="projectImage" type="file" accept="image/*"><small>Image JPG, PNG ou WebP — 3 Mo maximum.${p.image?' Une image est déjà enregistrée.':''}</small></label>
+    <div class="row project-form-actions"><button class="p" type="submit">${p.id?'Enregistrer les modifications':'Ajouter le projet'}</button>${p.id?btn('project-cancel','Annuler'):''}</div></form>`;
+}
+function projectView(adm){
+  const projects=D.projects.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const cards=projects.map(p=>{
+    const tasks=D.tasks.filter(t=>t.pid===p.id&&(adm||t.mid===me.id));
+    const taskMemberIds=tasks.map(t=>t.mid);
+    const memberIds=[...new Set([...(p.memberIds||[]),...taskMemberIds])].filter(id=>adm||id===me.id);
+    const hp=tasks.reduce((n,t)=>n+(+t.dp||0),0),hr=tasks.reduce((n,t)=>n+hrs(t),0);
+    const people=memberIds.map(id=>{
+      const m=find('members',id),assigned=tasks.filter(t=>t.mid===id);
+      const photo=m.avatar?`<img class="project-member-avatar" src="${E(m.avatar)}" alt="">`:'<span class="project-member-avatar project-member-placeholder">👤</span>';
+      return `<div class="project-member"><div class="project-member-identity">${photo}<span><strong>${E(m.name||'Intervenant')}</strong><small>${assigned.length} tâche(s) affectée(s)</small></span></div><ul>${assigned.map(t=>`<li>${E(t.title||'Tâche sans titre')}</li>`).join('')||'<li>Aucune tâche attribuée pour le moment.</li>'}</ul></div>`;
+    }).join('');
+    const done=tasks.filter(t=>!!t.re).length,progress=tasks.length?Math.round(done/tasks.length*100):0;
+    const image=p.image?`<img class="project-cover-image" src="${E(p.image)}" alt="Image du projet ${E(p.name)}" onerror="this.classList.add('image-error');this.nextElementSibling?.classList.add('show')"><div class="project-image-error">Image enregistrée mais inaccessible. Vérifiez que le bucket timora-projects est public et que l’URL est valide.</div>`:'';
+    const assignment=adm?`<form class="project-assignment" data-f="project-members" data-project-id="${E(p.id)}"><div class="project-assignment-heading"><strong>Affecter les intervenants</strong><small>Sélectionnez les membres qui travaillent sur ce projet.</small></div><div class="project-assignment-options">${D.members.filter(m=>m.role!=='admin').map(m=>`<label class="project-assignment-option"><input type="checkbox" name="memberIds" value="${E(m.id)}" ${(p.memberIds||[]).includes(m.id)?'checked':''}><span>${m.avatar?`<img src="${E(m.avatar)}" alt="">`:'👤'} ${E(m.name)}</span></label>`).join('')||'<small>Aucun contributeur disponible.</small>'}</div><button class="p" type="submit">Enregistrer les affectations</button></form>`:'';
+    return `<article class="project-card project-detail-card">${image}<div class="project-card-heading"><div><h3><button type="button" class="project-title-button" data-project-kpi="${E(p.id)}">${E(p.name)}</button></h3><p>${tasks.length} tâche(s) · ${memberIds.length} intervenant(s)</p><div class="project-location">${p.location?`<span>📍 ${E(p.location)}</span>`:''}${p.address?`<span>⌖ ${E(p.address)}</span>`:''}</div></div><span class="project-progress-label">${progress}% terminé</span></div>
+      <div class="project-progress-track"><i style="width:${progress}%"></i></div>
+      <div class="project-stats"><span><small>Heures prévues</small><strong>${f(hp)} h</strong></span><span><small>Heures réelles</small><strong>${f(hr)} h</strong></span><span><small>Tâches terminées</small><strong>${done} / ${tasks.length}</strong></span></div>
+      <h4>Intervenants affectés</h4><div class="project-members-list">${people||'<p class="project-no-members">Aucun intervenant affecté à ce projet pour le moment.</p>'}</div>
+      ${assignment}<div class="project-actions"><button type="button" class="p" data-project-kpi="${E(p.id)}">Voir les KPI</button>${adm?btn('project-edit','Modifier',p.id)+btn('dp',tasks.length?'Supprimer ('+tasks.length+' tâche(s))':'Supprimer',p.id):''}</div></article>`;
+  }).join('');
+  const current=adm&&projectEdit?D.projects.find(p=>p.id===projectEdit):null;
+  return '<div class="page-heading"><div><h2>Projets</h2><p><small>Consultez les informations, localisations, images et intervenants de chaque projet.</small></p></div><span class="page-count">'+projects.length+' projet(s)</span></div>'+
+    (adm?projectForm(current||{}):'')+
+    `<section class="project-dashboard"><div class="project-dashboard-heading"><div><h3>Tableau de bord des affectations</h3><p><small>Choisissez un projet puis affectez-lui les contributeurs concernés.</small></p></div><span>${projects.length} projet(s) · ${D.members.filter(m=>m.role!=='admin').length} contributeur(s)</span></div><div class="project-detail-grid">${cards||'<div class="box">Aucun projet créé pour le moment.</div>'}</div></section>`;
+}
+function render(force){draw(force);tx();updateLivePanel()}
+function draw(force){
+  if(loaded.size<3)return;
+  const a=document.activeElement;if(!force&&a&&a.closest('form'))return;
+  const app=$('#app'),note=msg?`<p class="bad" role="alert">${E(msg)}</p>`:'';
+  me = me && D.members.find(m => m.id === me.id);
+  if(!me){
+    app.innerHTML = `<section class="login-shell"><div class="login-card">
+      <div class="login-brand"><div class="login-mark">T</div><div><h1>TIMORA</h1><small>Gestion du budget temps d’équipe</small></div></div>
+      <p class="login-sub">Connectez-vous à votre espace de travail pour accéder au planning, aux budgets et au suivi de l’équipe.</p>
+      ${note ? `<p class="bad login-error" role="alert">${E(msg)}</p>` : ''}
+      ${form('login',inp('email','Adresse e-mail','','email','required autocomplete="username"')+inp('password','Mot de passe','','password','required autocomplete="current-password"'),'Se connecter')}
+      <div class="login-foot">Connectez-vous avec votre adresse e-mail et votre mot de passe Supabase.</div>
+    </div></section>`;
+    return;
+  }
+  loadNotificationStateForUser();
+  const al=alerts(),adm=me.role==='admin';
+  if(!adm&&tab==='team')setTab('tasks');
+  const tabs=[['tasks','Planning et suivi'],['activity','Activité en cours'],['kpi','KPI et budgets'],['communication','Communication'],['al','Notifications'],['projects','Projets'],...(adm?[['team','Équipe']]:[])];
+  let body='';
+  if(tab==='tasks')body=taskView();
+  else if(tab==='activity')body=activityView();
+  else if(tab==='communication')body=communicationView();
+  else if(tab==='kpi')body=kpiView();
+  else if(tab==='projects')body=projectView(adm);
+  else if(tab==='team'&&adm)body=teamView();
+  else if(tab==='al')body=`<div class="row" style="justify-content:space-between"><h2>Notifications</h2><button type="button" data-a="notif-delete-all">Supprimer toutes</button></div><div class="notification-list">${al.map(x=>`<article class="notification-item ${x.read?'read':''}"><button type="button" class="notification-main" data-a="notif-read" data-id="${E(x.id)}"><strong class="${x.k}">${E(x.x)}</strong>${E(x.t.title)}<small>${E(find('members',x.t.mid).name)} · ${x.read?'Lue':'Non lue'}</small></button><div class="notification-actions">${x.k==='chat'?`<button type="button" class="p" data-a="notif-open-chat" data-id="${E(x.id)}" data-conv="${E(x.chatConv||'group')}" data-sender="${E(x.sender||'')}">Ouvrir la conversation</button>`:`<a href="${E(mail(x.t,x.x))}">Préparer l’e-mail</a>`}<button type="button" data-a="notif-delete" data-id="${E(x.id)}">Supprimer</button></div></article>`).join('')||'<div class="box">Aucune notification.</div>'}</div>`;
+  else body=taskView();
+  const unread=al.filter(x=>!x.read).length;
+  const topUser=$('#top-user-area');
+  if(topUser)topUser.innerHTML=`<div class="top-user-profile">${me.avatar?`<img class="member-avatar" src="${me.avatar}" alt="Photo de ${E(me.name)}">`:`<span class="top-user-placeholder" aria-hidden="true">👤</span>`}<span class="top-user-copy"><strong>${E(me.name)}</strong><small>${adm?'Administrateur':'Contributeur'}</small></span></div><button type="button" class="notification-bell" data-a="tab" data-id="al" aria-label="Notifications">🔔<span class="notification-count" ${unread?'':'hidden'}>${unread>99?'99+':unread}</span></button>${btn('out','Se déconnecter')}`;
+  app.innerHTML=`<div class="workspace-layout"><nav class="side-navigation" aria-label="Navigation principale">${tabs.map(t=>`<button type="button" data-a="tab" data-id="${t[0]}" class="${tab===t[0]?'on':''}"><span class="nav-indicator">${({'tasks':'▤','activity':'◷','kpi':'▥','communication':'✉','al':'♧','team':'♙'})[t[0]]||'•'}</span><span>${t[1]}</span></button>`).join('')}</nav><section class="workspace-content">`
+   +(unread&&tab!=='al'?`<p class="box bad">${unread} notification(s) non lue(s). ${btn('tab','Voir','al')}</p>`:'')+note+body+'</section></div>';
+  hydrateChatAttachments();
+}
+
+const CHAT_KEY='timora-local-chat-v1';
+let localChat=[];
+let localRecorder=null,localAudioChunks=[],localStream=null,screenStream=null,recordingConversation='group';
+try{localChat=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]').map(m=>({...m,conv:m.conv||'group',sender:m.sender||''}))}catch(e){localChat=[]}
+let currentChat='group';
+let chatOpen=false,showGroupForm=false;
+function chatConversationKey(){
+ if(currentChat==='group'||String(currentChat).startsWith('grp:'))return currentChat;
+ return 'dm:'+([me.id,currentChat].sort().join(':'));
+}
+function isOnline(member){return !!member.lastSeenAt&&(Date.now()-Date.parse(member.lastSeenAt))<90000;}
+function avatarMarkup(member,cls='chat-avatar'){const label=String(member?.name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();return member?.avatar?`<img class="${cls}" src="${E(member.avatar)}" alt="Photo de ${E(member.name)}" loading="lazy">`:`<span class="${cls} chat-avatar-fallback" aria-label="${E(member?.name||'Membre')}">${E(label||'?')}</span>`;}
+async function markConversationRead(conv){const ids=localChat.filter(m=>m.conv===conv&&m.sender!==me.id&&m.id).map(m=>m.id);if(!ids.length)return;const {error}=await supabaseClient.from('message_receipts').update({delivered_at:new Date().toISOString(),read_at:new Date().toISOString()}).eq('recipient_id',me.id).in('message_id',ids).is('read_at',null);if(error)console.warn('TIMORA receipts:',error.message);else await refreshCloudQuietly();}
+function activityView(){
+ const adm=me.role==='admin';
+ const active=D.tasks.filter(t=>(adm||t.mid===me.id)&&!t.re&&(!!t.t0||!!t.rs));
+ const filtered=active.filter(t=>
+  (!activityFilters.project||t.pid===activityFilters.project)&&
+  (!adm||!activityFilters.member||t.mid===activityFilters.member)&&
+  (!activityFilters.start||!t.ps||t.ps>=activityFilters.start)&&
+  (!activityFilters.end||!t.ps||t.ps<=activityFilters.end)&&
+  (activityFilters.status==='active'||(activityFilters.status==='timer'&&!!t.t0)||(activityFilters.status==='started'&&!t.t0&&!!t.rs))
+ );
+ const grouped=D.projects.map(p=>({p,tasks:filtered.filter(t=>t.pid===p.id)})).filter(x=>x.tasks.length);
+ const options=(items,value)=>items.map(x=>`<option value="${E(x.id)}" ${x.id===value?'selected':''}>${E(x.name)}</option>`).join('');
+ return `<div class="task-toolbar"><div><strong>Projets et activités en cours</strong><br><small>Filtrez les activités par projet, intervenant et période.</small></div></div>
+ <div class="activity-filters"><label>Projet<select id="activity-project"><option value="">Tous les projets</option>${options(D.projects,activityFilters.project)}</select></label>
+ ${adm?`<label>Intervenant<select id="activity-member"><option value="">Tous les intervenants</option>${options(D.members,activityFilters.member)}</select></label>`:''}
+ <label>Du<input id="activity-start" type="date" value="${E(activityFilters.start)}"></label><label>Au<input id="activity-end" type="date" value="${E(activityFilters.end)}"></label>
+ <label>État<select id="activity-status"><option value="active" ${activityFilters.status==='active'?'selected':''}>Toutes les activités en cours</option><option value="timer" ${activityFilters.status==='timer'?'selected':''}>Chronomètre actif</option><option value="started" ${activityFilters.status==='started'?'selected':''}>Démarrées sans chronomètre</option></select></label>
+ <div class="filter-actions"><button type="button" class="p" data-a="activity-apply">Appliquer</button><button type="button" data-a="activity-reset">Réinitialiser</button></div></div>
+ <p><small>${filtered.length} activité(s) affichée(s).</small></p>
+ <div class="activity-list">${grouped.map(({p,tasks})=>`<article class="activity-card"><h3>${E(p.name)}</h3><p><strong>${tasks.length}</strong> tâche(s) en cours</p>${tasks.map(t=>`<p>• ${E(t.title)}<br><small>${E(find('members',t.mid).name)}${t.t0?' · Chronomètre actif':''}</small></p>`).join('')}<div class="project-actions"><button type="button" class="p" data-project-kpi="${E(p.id)}">Voir les KPI</button><button type="button" data-project-tasks="${E(p.id)}">Voir les tâches</button></div></article>`).join('')||'<div class="box">Aucune activité ne correspond aux filtres.</div>'}</div>`;
+}
+function communicationView(){
+ if(currentChat!=='group'&&!String(currentChat).startsWith('grp:')&&(!D.members.some(m=>m.id===currentChat)||currentChat===me.id))currentChat='group';
+ const conv=chatConversationKey(),safe=localChat.filter(m=>(m.conv||'group')===conv).slice(-100);
+ const people=[{id:'group',name:'Groupe équipe',kind:'group'},...D.groups.map(g=>({id:'grp:'+g.id,name:g.name,kind:'group',group:g})),...D.members.filter(m=>m.id!==me.id).map(m=>({id:m.id,name:m.name,kind:'person',member:m}))];
+ const current=people.find(x=>x.id===currentChat)||people[0];
+ const groupForm=showGroupForm?`<form class="chat-group-form" data-f="chat-group-create"><label>Nom du groupe<input name="groupName" maxlength="80" required placeholder="Ex. Coordination BIM"></label><strong>Ajouter des contributeurs</strong><div class="chat-group-members">${D.members.filter(m=>m.id!==me.id).map(m=>`<label class="chat-group-member"><input type="checkbox" name="memberIds" value="${E(m.id)}">${avatarMarkup(m,'chat-avatar')}<span>${E(m.name)}</span></label>`).join('')||'<small>Aucun autre contributeur disponible.</small>'}</div><div class="row"><button type="submit" class="p">Créer le groupe</button><button type="button" data-a="chat-group-cancel">Annuler</button></div></form>`:'';
+ const currentMember=current.member||null;
+ const headAvatar=currentMember?avatarMarkup(currentMember):current.kind==='group'?`<span class="chat-avatar chat-avatar-fallback">👥</span>`:'';
+ const statusText=m=>{if(m.sender!==me.id)return '';if(m.readCount>0)return `<span class="chat-message-status seen">✓✓ Vu (${m.readCount}/${m.totalRecipients})</span>`;if(m.deliveredCount>0)return `<span class="chat-message-status">✓✓ Distribué (${m.deliveredCount}/${m.totalRecipients})</span>`;return `<span class="chat-message-status">✓ Envoyé</span>`;};
+ return `<h2>Communication de l’équipe</h2><p class="local-note">Présence des contributeurs, discussions privées et groupes d’équipe. Les statuts de lecture sont synchronisés entre les comptes.</p>
+ <div class="comm-layout ${chatOpen?'chat-is-open':'chat-is-closed'}"><aside class="box chat-conversation-list"><div class="row" style="justify-content:space-between;align-items:center"><h3>Conversations</h3><button type="button" class="p" data-a="chat-group-new">＋ Groupe</button></div><p><small>Les points verts indiquent les contributeurs connectés.</small></p>${groupForm}<div class="chat-people">${people.map(x=>{const member=x.member;const online=member?isOnline(member):false;const count=localChat.filter(m=>(m.conv||'group')===(x.id==='group'?'group':x.id.startsWith('grp:')?x.id:'dm:'+([me.id,x.id].sort().join(':')))).length;return `<button type="button" class="chat-person ${x.id===currentChat?'on':''}" data-chat-select="${E(x.id)}">${member?avatarMarkup(member):`<span class="chat-avatar chat-avatar-fallback">👥</span>`}<span class="chat-person-copy"><span class="chat-person-name">${E(x.name)}</span>${member?`<small class="chat-person-state">${online?'En ligne':'Hors ligne'}</small>`:`<small class="chat-person-state">Groupe de discussion</small>`}</span>${member?`<span class="chat-online-dot ${online?'online':''}" title="${online?'En ligne':'Hors ligne'}"></span>`:''}<span class="chat-preview-count">${count}</span></button>`}).join('')}</div></aside>
+ ${chatOpen?`<section class="box chat-conversation-panel"><div class="chat-head"><div class="chat-head-identity">${headAvatar}<div><h3>${E(current.name)}</h3><small>${safe.length} message(s) ${currentMember?(isOnline(currentMember)?'· En ligne':'· Hors ligne'):''}</small></div></div><button type="button" data-a="chat-close" aria-label="Masquer la discussion">✕ Masquer</button></div><div id="chat-log" class="chat-log">${safe.map(m=>`<div class="chat-message ${m.sender===me.id?'mine':''}"><span class="chat-author">${E(m.user||'Membre')}</span><div>${m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio>`:m.type==='file'?`<div class="chat-attachment" data-file-path="${E(m.filePath||'')}" data-file-name="${E(m.fileName||'Fichier')}">Préparation du fichier…</div>`:E(m.text||'')}</div><small>${E(m.date||'')}</small>${statusText(m)}</div>`).join('')||'<small>Aucun message dans cette conversation. Écrivez le premier message.</small>'}</div>
+ <div class="chat-compose"><input id="chat-text" type="text" maxlength="1000" placeholder="Écrire un message…"><button type="button" class="p" data-a="chat-send">Envoyer</button></div>
+ <div class="chat-file-compose"><label class="chat-file-label">📎 Joindre un fichier<input id="chat-file" type="file" hidden></label><span id="chat-file-name">Aucun fichier sélectionné</span><button type="button" class="p" data-a="chat-send-file">Envoyer le fichier</button></div>
+ <div class="comm-actions"><button type="button" data-a="audio-start">🎙 Message audio</button><button type="button" data-a="audio-stop" disabled>■ Arrêter et envoyer</button><button type="button" data-a="chat-clear">Effacer cette conversation</button></div><small id="audio-status">Microphone inactif.</small></section>`:''}</div>
+ <section class="box"><h3>Caméra et partage d’écran (aperçu local)</h3><div class="comm-actions"><button type="button" class="p" data-a="camera-start">Activer caméra + micro</button><button type="button" data-a="camera-stop">Arrêter</button><button type="button" data-a="screen-start">Partager mon écran</button><button type="button" data-a="screen-stop">Arrêter le partage</button></div><video id="local-preview" class="media-preview" autoplay muted playsinline></video><p id="media-status"><small>Aucun flux local actif.</small></p></section>`;
+}
+async function saveLocalChat(message){
+ message={id:message.id||uid(),...message,conv:message.conv||chatConversationKey(),sender:message.sender||me.id};
+ const dm=message.conv.startsWith('dm:')?message.conv.split(':').filter(x=>x!==String(me.id))[0]||null:null;
+ const row={id:message.id,sender_id:me.id,recipient_id:dm,conversation_key:message.conv,message_type:message.type||'text',body:message.text||message.audio||'',file_path:message.filePath||null,file_name:message.fileName||null};
+ const {data:created,error}=await supabaseClient.from('messages').insert(row).select('id').single();
+ if(error){console.error(error);msg='Message non envoyé : '+error.message;render(true);return;}
+ let recipientIds=[];
+ if(dm)recipientIds=[dm];
+ else if(message.conv.startsWith('grp:'))recipientIds=D.groupMembers.filter(x=>x.group_id===message.conv.slice(4)&&x.member_id!==me.id).map(x=>x.member_id);
+ else recipientIds=D.members.filter(x=>x.id!==me.id).map(x=>x.id);
+ if(recipientIds.length){const {error:receiptError}=await supabaseClient.from('message_receipts').insert(recipientIds.map(recipient_id=>({message_id:created.id,recipient_id})));if(receiptError)console.warn('Accusés de réception non créés:',receiptError.message);}
+ await refreshCloudQuietly();
+}
+
+const CHAT_FILES_DB='timora-chat-files-v1',CHAT_FILES_STORE='attachments';
+function openChatFilesDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Le stockage de fichiers du navigateur n’est pas disponible.'));return}const req=indexedDB.open(CHAT_FILES_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(CHAT_FILES_STORE))db.createObjectStore(CHAT_FILES_STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Ouverture du stockage impossible.'))})}
+async function storeChatFile(file){const db=await openChatFilesDB(),id=uid();return new Promise((resolve,reject)=>{const tx=db.transaction(CHAT_FILES_STORE,'readwrite');tx.objectStore(CHAT_FILES_STORE).put({id,blob:file});tx.oncomplete=()=>{db.close();resolve(id)};tx.onerror=()=>{db.close();reject(tx.error||new Error('Enregistrement du fichier impossible.'))}})}
+async function getChatFile(id){const db=await openChatFilesDB();return new Promise((resolve,reject)=>{const tx=db.transaction(CHAT_FILES_STORE,'readonly'),req=tx.objectStore(CHAT_FILES_STORE).get(id);req.onsuccess=()=>{db.close();resolve(req.result?.blob||null)};req.onerror=()=>{db.close();reject(req.error)}})}
+async function hydrateChatAttachments(){for(const el of document.querySelectorAll('.chat-attachment[data-file-path]')){if(el.dataset.ready)continue;el.dataset.ready='1';const path=el.dataset.filePath,name=el.dataset.fileName||'Fichier';if(!path){el.textContent='Fichier indisponible.';continue}const {data,error}=await supabaseClient.storage.from('timora-files').createSignedUrl(path,3600);const url=data?.signedUrl;if(error||!url){el.textContent='Fichier inaccessible : vérifiez les droits Storage.';continue}el.innerHTML=`<a href="${E(url)}" target="_blank" rel="noopener" download="${E(name)}">📎 ${E(name)} — Ouvrir / télécharger</a>`;}}
+
+async function sendChatFile(){const input=$('#chat-file'),file=input?.files?.[0];if(!file){alert('Choisissez d’abord un fichier à envoyer.');return}if(file.size>25*1024*1024){alert('La taille maximale autorisée est de 25 Mo.');return}try{const path='messages/'+me.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:upErr}=await supabaseClient.storage.from('timora-files').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(upErr)throw upErr;const dm=chatConversationKey().startsWith('dm:')?chatConversationKey().split(':').filter(x=>x!==String(me.id))[0]||null:null;const {data:created,error}=await supabaseClient.from('messages').insert({sender_id:me.id,recipient_id:dm,conversation_key:chatConversationKey(),message_type:'file',body:'Fichier partagé',file_path:path,file_name:file.name}).select('id').single();if(error)throw error;let recipientIds=dm?[dm]:chatConversationKey().startsWith('grp:')?D.groupMembers.filter(x=>x.group_id===chatConversationKey().slice(4)&&x.member_id!==me.id).map(x=>x.member_id):D.members.filter(x=>x.id!==me.id).map(x=>x.id);if(recipientIds.length){const {error:re}=await supabaseClient.from('message_receipts').insert(recipientIds.map(recipient_id=>({message_id:created.id,recipient_id})));if(re)console.warn(re.message)}input.value='';$('#chat-file-name').textContent='Aucun fichier sélectionné';await refreshCloudQuietly();}catch(err){console.error(err);alert('Envoi du fichier impossible : '+(err.message||'vérifiez les droits Storage et messages'));}}
+
+
+async function startLocalAudio(){
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Enregistrement audio non pris en charge par ce navigateur.');
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});recordingConversation=chatConversationKey();localAudioChunks=[];
+ localRecorder=new MediaRecorder(stream);localRecorder.ondataavailable=e=>{if(e.data.size)localAudioChunks.push(e.data)};
+ localRecorder.onstop=()=>{const blob=new Blob(localAudioChunks,{type:localRecorder.mimeType||'audio/webm'});const reader=new FileReader();reader.onload=()=>{alert('Les messages audio ne sont pas encore activés en stockage cloud. Utilisez la pièce jointe pour envoyer un fichier audio.');};reader.readAsDataURL(blob);stream.getTracks().forEach(t=>t.stop());};
+ localRecorder.start();$('#audio-status').textContent='Enregistrement en cours…';document.querySelector('[data-a="audio-stop"]').disabled=false;
+}
+async function startLocalCamera(){
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error('Caméra/micro non disponibles. Ouvrez TIMORA sur localhost ou en HTTPS.');
+ stopLocalMedia();localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('#local-preview').srcObject=localStream;$('#media-status').textContent='Caméra et microphone actifs sur cet ordinateur.';
+}
+async function startLocalScreen(){
+ if(!navigator.mediaDevices?.getDisplayMedia)throw new Error('Partage d’écran non pris en charge. Ouvrez TIMORA sur localhost ou en HTTPS.');
+ stopLocalMedia();screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});$('#local-preview').srcObject=screenStream;$('#media-status').textContent='Aperçu du partage d’écran local. Aucun autre membre ne le reçoit.';screenStream.getVideoTracks()[0].addEventListener('ended',stopLocalMedia,{once:true});
+}
+function stopLocalMedia(){[localStream,screenStream].forEach(s=>s?.getTracks().forEach(t=>t.stop()));localStream=null;screenStream=null;const v=$('#local-preview');if(v)v.srcObject=null;const status=$('#media-status');if(status)status.textContent='Aucun flux local actif.';}
+
+function xEsc(v){
+  return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function xCell(v,style=''){
+  const isNum=typeof v==='number'&&Number.isFinite(v);
+  return `<Cell${style?` ss:StyleID="${style}"`:''}><Data ss:Type="${isNum?'Number':'String'}">${xEsc(v)}</Data></Cell>`;
+}
+function xRow(values,style=''){
+  return `<Row>${values.map(v=>xCell(v,style)).join('')}</Row>`;
+}
+function exportExcelWorkbook(){
+  const adm=me.role==='admin';
+  const tasks=tab==='kpi'?getKpiFilteredTasks():D.tasks.filter(t=>adm||t.mid===me.id);
+  const members=adm?D.members.filter(m=>tab!=='kpi'||!kpiFilters.member||m.id===kpiFilters.member):[me];
+  const projects=(adm?D.projects:D.projects.filter(p=>tasks.some(t=>t.pid===p.id))).filter(p=>tab!=='kpi'||!kpiFilters.project||p.id===kpiFilters.project);
+  const summary=kpi(tasks);
+  const sheets=[];
+
+  const kpiRows=[
+    xRow(['TIMORA — TABLEAU DE BORD KPI']),
+    xRow(['Date export',new Date().toLocaleString('fr-FR')]),
+    xRow(['Périmètre',adm?'Équipe complète':'Mes tâches']),
+    ...(tab==='kpi'?[xRow(['Filtre projet',kpiFilters.project?find('projects',kpiFilters.project).name:'Tous']),xRow(['Filtre intervenant',kpiFilters.member?find('members',kpiFilters.member).name:'Tous']),xRow(['Période',`${kpiFilters.start||'—'} au ${kpiFilters.end||'—'}`]),xRow(['Statut',kpiFilters.status])]:[]),
+    xRow(['Indicateur','Valeur']),
+    xRow(['Nombre de tâches',summary.n]),
+    xRow(['Tâches terminées',summary.done]),
+    xRow(['Tâches en retard',summary.late]),
+    xRow(['Heures prévues',summary.hp]),
+    xRow(['Heures réelles',summary.hr]),
+    xRow(['Efficacité (%)',summary.eff??'N/A']),
+    xRow(['Respect des délais (%)',summary.onT??'N/A']),
+    xRow(['Rendement global (%)',summary.score??'N/A']),
+    xRow(['Coût prévu (TND)',summary.cp]),
+    xRow(['Coût réel (TND)',summary.cr])
+  ];
+  sheets.push(`<Worksheet ss:Name="Synthèse KPI"><Table>${kpiRows.join('')}</Table></Worksheet>`);
+
+  const memberRows=[xRow(['KPI PAR INTERVENANT']),xRow(['Intervenant','Tâches','Terminées','En retard','Heures prévues','Heures réelles','Efficacité (%)','Délais tenus (%)','Rendement (%)','Coût prévu (TND)','Coût réel (TND)'],'Header')];
+  members.forEach(m=>{
+    const k=kpi(tasks.filter(t=>t.mid===m.id));
+    memberRows.push(xRow([m.name,k.n,k.done,k.late,k.hp,k.hr,k.eff??'N/A',k.onT??'N/A',k.score??'N/A',k.cp,k.cr]));
+  });
+  sheets.push(`<Worksheet ss:Name="KPI intervenants"><Table>${memberRows.join('')}</Table></Worksheet>`);
+
+  const projectRows=[xRow(['BUDGET ET KPI PAR PROJET']),xRow(['Projet','Tâches','Terminées','En retard','Heures prévues','Heures réelles','Consommation (%)','Coût prévu (TND)','Coût réel (TND)'],'Header')];
+  projects.forEach(p=>{
+    const k=kpi(tasks.filter(t=>t.pid===p.id));
+    projectRows.push(xRow([p.name,k.n,k.done,k.late,k.hp,k.hr,k.hp?k.hr/k.hp*100:0,k.cp,k.cr]));
+  });
+  sheets.push(`<Worksheet ss:Name="KPI projets"><Table>${projectRows.join('')}</Table></Worksheet>`);
+
+  const planRows=[xRow(['PLANNING DÉTAILLÉ DES TÂCHES']),xRow(['Projet','Intervenant','Tâche','Statut','Début prévu','Fin prévue','Début réel','Fin réelle','Durée prévue (jours ouvrés)','Durée réelle (jours ouvrés)','Heures prévues','Heures réelles','Écart heures','Retard (jours calendaires)'],'Header')];
+  tasks.slice().sort((a,b)=>(a.ps||'').localeCompare(b.ps||'')).forEach(t=>{
+    const planned=+t.dp||0,actual=hrs(t),lateDays=t.re&&t.pe?Math.max(0,Math.round((Date.parse(t.re)-Date.parse(t.pe))/864e5)):(!t.re&&t.pe&&iso()>t.pe?Math.round((Date.now()-Date.parse(t.pe))/864e5):0);
+    const status=t.re?(t.re>t.pe?'Terminée en retard':'Terminée'):t.t0?'En cours':late(t)?'En retard':'À faire';
+    planRows.push(xRow([find('projects',t.pid).name,find('members',t.mid).name,t.title,status,t.ps||'',t.pe||'',t.rs||'',t.re||'',days(t.ps,t.pe),t.rs?days(t.rs,t.re||iso()):0,planned,actual,actual-planned,lateDays]));
+  });
+  sheets.push(`<Worksheet ss:Name="Planning détaillé"><Table>${planRows.join('')}</Table></Worksheet>`);
+
+  const styles=`<Styles>
+    <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="Header"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Aptos" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#155E75" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0E7490"/></Borders></Style>
+  </Styles>`;
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>
+  <?mso-application progid="Excel.Sheet"?>
+  <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">
+  ${styles}${sheets.join('')}
+  </Workbook>`;
+  const blob=new Blob(['\ufeff',xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='TIMORA_Rapport_KPI_Planning.xls';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const k=e.target.dataset.f,v=Object.fromEntries(new FormData(e.target));
+  document.activeElement.blur();
+  if(k==='login'){try{const {error}=await supabaseClient.auth.signInWithPassword({email:v.email.trim(),password:v.password});if(error)throw error;msg='';}catch(err){msg='Connexion refusée : '+(err.message||'vérifiez votre e-mail et votre mot de passe.');}return render(true)}
+  if(k==='project'){
+    const old=projectEdit?D.projects.find(p=>p.id===projectEdit):null;
+    const file=v.projectImage;delete v.projectImage;let image=old?.image||'';
+    if(file&&file.size){if(!file.type.startsWith('image/')){msg='Veuillez choisir une image valide.';return render(true)}if(file.size>3*1024*1024){msg='L’image du projet doit faire moins de 3 Mo.';return render(true)}{const path='projects/'+me.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:upErr}=await supabaseClient.storage.from('timora-projects').upload(path,file,{upsert:false,contentType:file.type});if(upErr){msg='Téléversement impossible : '+upErr.message;return render(true)}const {data:urlData}=supabaseClient.storage.from('timora-projects').getPublicUrl(path);image=urlData.publicUrl;}}
+    const o={...old,...v,image,id:old?old.id:uid(),memberIds:old?.memberIds||[]};projectEdit=null;return save('projects',o);
+  }
+  if(k==='project-members'){
+    if(me.role!=='admin')return;
+    const pid=e.target.dataset.projectId,project=D.projects.find(p=>p.id===pid);if(!project)return;
+    const memberIds=[...new Set(new FormData(e.target).getAll('memberIds').map(String))];
+    return save('projects',{...project,memberIds});
+  }
+  if(k==='chat-group-create'){
+    const name=String(v.groupName||'').trim(),memberIds=[...new Set(new FormData(e.target).getAll('memberIds').map(String))];
+    if(!name){alert('Saisissez un nom de groupe.');return}
+    try{const {data:g,error:ge}=await supabaseClient.from('chat_groups').insert({name,created_by:me.id}).select('*').single();if(ge)throw ge;const ids=[...new Set([me.id,...memberIds])];const {error:meErr}=await supabaseClient.from('chat_group_members').insert(ids.map(member_id=>({group_id:g.id,member_id})));if(meErr)throw meErr;showGroupForm=false;currentChat='grp:'+g.id;chatOpen=true;await loadCloudData();}catch(err){alert('Création du groupe impossible : '+(err.message||'vérifiez les autorisations SQL.'));}return;
+  }
+  if(k==='member'){const old=D.members.find(m=>m.id===edit),first=!D.members.length;const file=v.avatarFile;delete v.avatarFile;let avatar=old?.avatar||'';if(file&&file.size){if(!file.type.startsWith('image/')){msg='Veuillez choisir un fichier image.';return render(true)}if(file.size>2*1024*1024){msg='La photo doit faire moins de 2 Mo.';return render(true)}{const path='avatars/'+me.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:upErr}=await supabaseClient.storage.from('timora-avatars').upload(path,file,{upsert:false,contentType:file.type});if(upErr){msg='Téléversement de la photo impossible : '+upErr.message;return render(true)}const {data:urlData}=supabaseClient.storage.from('timora-avatars').getPublicUrl(path);avatar=urlData.publicUrl;}}const o={...old,...v,avatar,id:old?old.id:uid()};if(first)o.role='admin';if(old&&old.id===me.id)o.role='admin';edit=null;await save('members',o);if(first){me=o;setSession(o.id);render(true)}return}
+  const old=D.tasks.find(t=>t.id===edit)||{id:uid(),mid:me.id};
+  const o={...old,...v,dp:+v.dp,h:+v.h,t0:v.re?0:old.t0||0};
+  if(o.pe<o.ps||(o.re&&(!o.rs||o.re<o.rs))){msg='Vérifiez les dates : une fin doit suivre son début.';return render(true)}
+  edit=null;save('tasks',o);
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const {a,id}=b.dataset,t=D.tasks.find(x=>x.id===id);
+  if(a==='kpi-apply')return applyKPIFilters();
+  if(a==='activity-apply'){activityFilters={project:$('#activity-project')?.value||'',member:$('#activity-member')?.value||'',start:$('#activity-start')?.value||'',end:$('#activity-end')?.value||'',status:$('#activity-status')?.value||'active'};if(activityFilters.start&&activityFilters.end&&activityFilters.start>activityFilters.end){msg='La date de début doit être antérieure ou égale à la date de fin.';return render(true)}return render(true)}
+  if(a==='activity-reset'){activityFilters={project:'',member:'',start:'',end:'',status:'active'};return render(true)}
+  if(a==='notif-read'){markNotificationRead(id);return}
+  if(a==='notif-delete'){deleteNotification(id);return}
+  if(a==='notif-delete-all'){if(confirm('Supprimer toutes les notifications ?'))deleteAllNotifications();return}
+  if(a==='notif-open-chat'){const item=alerts().find(x=>x.id===id);if(item){markNotificationRead(id);currentChat=item.chatConv==='group'?'group':item.sender;chatOpen=true;setTab('communication');render(true)}return}
+  if(a==='kpi-reset')return resetKPIFilters();
+  if(a==='project-add'){setTab('projects');edit=null;projectEdit=null;return render(true)}
+  if(a==='project-edit'){if(me.role!=='admin')return;projectEdit=id;return render(true)}
+  if(a==='project-cancel'){projectEdit=null;return render(true)}
+  if(a==='chat-select'){currentChat=id;chatOpen=true;render(true);markConversationRead(chatConversationKey());return}
+  if(a==='chat-group-new'){showGroupForm=true;return render(true)}
+  if(a==='chat-group-cancel'){showGroupForm=false;return render(true)}
+  if(a==='chat-close'){chatOpen=false;return render(true)}
+  if(a==='chat-send'){const input=$('#chat-text'),value=input?.value.trim();if(value){input.value='';await saveLocalChat({user:me.name,sender:me.id,conv:chatConversationKey(),type:'text',text:value,date:new Date().toLocaleString()});}return}
+  if(a==='chat-send-file'){await sendChatFile();return}
+  if(a==='chat-clear'){if(confirm('Supprimer les messages de cette conversation ?')){const conv=chatConversationKey();const {error}=await supabaseClient.from('messages').delete().eq('conversation_key',conv);if(error){alert('Suppression impossible : '+error.message);return}await refreshCloudQuietly()}return}
+  if(a==='audio-start'){try{await startLocalAudio()}catch(err){alert(err.message)}return}
+  if(a==='audio-stop'){if(localRecorder&&localRecorder.state!=='inactive'){localRecorder.stop();$('#audio-status').textContent='Enregistrement envoyé dans le chat local.';b.disabled=true}return}
+  if(a==='camera-start'){try{await startLocalCamera()}catch(err){alert(err.message)}return}
+  if(a==='camera-stop'){stopLocalMedia();return}
+  if(a==='screen-start'){try{await startLocalScreen()}catch(err){alert(err.message)}return}
+  if(a==='screen-stop'){stopLocalMedia();return}
+  if(a==='dm'){
+    if(me.role!=='admin'||id===me.id)return;
+    const member=find('members',id),count=D.tasks.filter(x=>x.mid===id).length;
+    if(confirm(`Supprimer le compte de ${member.name} ?${count?`\nLes ${count} tâche(s) qui lui sont affectées seront également supprimées.`:''}\nCette action est irréversible.`))return del('members',id);
+    return;
+  }
+  if(a[0]==='d'&&a.length===2){if(!b.dataset.ok){b.dataset.ok=1;b.textContent=L('Confirmer');return}return del({dt:'tasks',dp:'projects'}[a],id)}
+  if(a==='tab'){setTab(id);edit=null}
+  if(a==='new')edit='new';
+  if(a==='edit')edit=id;
+  if(a==='cancel')edit=null;
+  if(a==='out'){edit=null;setTab('tasks');await supabaseClient.auth.signOut();me=null;return render(true)}
+  if(a==='excel')return exportExcelWorkbook();
+  if(a==='start'){for(const x of D.tasks.filter(x=>x.mid===t.mid&&x.t0))await save('tasks',{...x,h:hrs(x),t0:0});return save('tasks',{...t,rs:t.rs||iso(),t0:Date.now()})}
+  if(a==='stop')return save('tasks',{...t,h:hrs(t),t0:0});
+  if(a==='done')return save('tasks',{...t,h:hrs(t),t0:0,rs:t.rs||iso(),re:iso()});
+  if(a==='csv'){
+    const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+    const data='\ufeff'+[['Projet','Intervenant','Tâche','Début prévu','Fin prévue','Début réel','Fin réelle','Durée prévue (j)','Durée réelle (j)','Heures prévues','Heures réelles'],...(tab==='kpi'?getKpiFilteredTasks():D.tasks.filter(t=>me.role==='admin'||t.mid===me.id)).map(t=>[find('projects',t.pid).name,find('members',t.mid).name,t.title,t.ps,t.pe,t.rs,t.re,days(t.ps,t.pe),t.rs?days(t.rs,t.re||iso()):0,f(t.dp),f(hrs(t))])].map(r=>r.map(q).join(';')).join('\n');
+    if(dl){try{await dl.save({filename:'taches.csv',data})}catch(e){}}
+    else{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));l.download='taches.csv';l.click()}
+    return;
+  }
+  render(true);
+});
+
+document.addEventListener('click',e=>{
+ const chat=e.target.closest('[data-chat-select]');if(chat){currentChat=chat.dataset.chatSelect;chatOpen=true;render(true);return;}
+ const k=e.target.closest('[data-project-kpi]');if(k){kpiFilters.project=k.dataset.projectKpi;setTab('kpi');render(true);return;}
+ const t=e.target.closest('[data-project-tasks]');if(t){kpiFilters.project=t.dataset.projectTasks;setTab('tasks');render(true);return;}
+});
+document.addEventListener('change',e=>{if(e.target.id==='chat-file'){const label=$('#chat-file-name');if(label)label.textContent=e.target.files?.[0]?.name||'Aucun fichier sélectionné';}});
+window.addEventListener('storage',e=>{if(e.key===CHAT_KEY&&e.newValue){try{localChat=JSON.parse(e.newValue)||[];if(me)render(true)}catch(err){}}});
+document.addEventListener('keydown',e=>{if(e.target.id==='chat-text'&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-a="chat-send"]')?.click();}});
+
+// Présence en ligne : heartbeat Supabase toutes les 30 secondes.
+async function updatePresence(){if(!me||document.visibilityState==='hidden')return;const {error}=await supabaseClient.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',me.id);if(error)console.warn('TIMORA presence:',error.message)}
+setInterval(()=>{if(me)updateLivePanel()},1000);
+setInterval(()=>{if(me)updatePresence()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updatePresence()});
+init().then(()=>{if(me)updatePresence()});
+</script>
+</body>
+</html>
