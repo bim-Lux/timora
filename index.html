@@ -968,23 +968,36 @@ function communicationView(){
  return `<h2>Communication de l’équipe</h2><p class="local-note">Présence des contributeurs, discussions privées et groupes d’équipe. Les statuts de lecture sont synchronisés entre les comptes.</p>
  <div class="comm-layout ${chatOpen?'chat-is-open':'chat-is-closed'}"><aside class="box chat-conversation-list"><div class="row" style="justify-content:space-between;align-items:center"><h3>Conversations</h3><button type="button" class="p" data-a="chat-group-new">＋ Groupe</button></div><p><small>Les points verts indiquent les contributeurs connectés.</small></p>${groupForm}<div class="chat-people">${people.map(x=>{const member=x.member;const online=member?isOnline(member):false;const count=localChat.filter(m=>(m.conv||'group')===(x.id==='group'?'group':x.id.startsWith('grp:')?x.id:'dm:'+([me.id,x.id].sort().join(':')))).length;return `<button type="button" class="chat-person ${x.id===currentChat?'on':''}" data-chat-select="${E(x.id)}">${member?avatarMarkup(member):`<span class="chat-avatar chat-avatar-fallback">👥</span>`}<span class="chat-person-copy"><span class="chat-person-name">${E(x.name)}</span>${member?`<small class="chat-person-state">${online?'En ligne':'Hors ligne'}</small>`:`<small class="chat-person-state">Groupe de discussion</small>`}</span>${member?`<span class="chat-online-dot ${online?'online':''}" title="${online?'En ligne':'Hors ligne'}"></span>`:''}<span class="chat-preview-count">${count}</span></button>`}).join('')}</div></aside>
  ${chatOpen?`<section class="box chat-conversation-panel"><div class="chat-head"><div class="chat-head-identity">${headAvatar}<div><h3>${E(current.name)}</h3><small>${safe.length} message(s) ${currentMember?(isOnline(currentMember)?'· En ligne':'· Hors ligne'):''}</small></div></div><button type="button" data-a="chat-close" aria-label="Masquer la discussion">✕ Masquer</button></div><div id="chat-log" class="chat-log">${safe.map(m=>`<div class="chat-message ${m.sender===me.id?'mine':''}"><span class="chat-author">${E(m.user||'Membre')}</span><div>${m.type==='audio'&&m.audio?`<audio controls preload="metadata" src="${m.audio}"></audio>`:m.type==='file'?`<div class="chat-attachment" data-file-path="${E(m.filePath||'')}" data-file-name="${E(m.fileName||'Fichier')}">Préparation du fichier…</div>`:E(m.text||'')}</div><small>${E(m.date||'')}</small>${statusText(m)}</div>`).join('')||'<small>Aucun message dans cette conversation. Écrivez le premier message.</small>'}</div>
- <div class="chat-compose"><input id="chat-text" type="text" maxlength="1000" placeholder="Écrire un message…"><button type="button" class="p" data-a="chat-send">Envoyer</button></div>
+ <div class="chat-compose"><input id="chat-text" type="text" maxlength="1000" placeholder="Écrire un message…"><button type="button" class="p" data-a="chat-send">Envoyer</button></div>${chatSendError?`<p class="bad chat-send-error" role="alert">${E(chatSendError)}</p>`:''}
  <div class="chat-file-compose"><label class="chat-file-label">📎 Joindre un fichier<input id="chat-file" type="file" hidden></label><span id="chat-file-name">Aucun fichier sélectionné</span><button type="button" class="p" data-a="chat-send-file">Envoyer le fichier</button></div>
  <div class="comm-actions"><button type="button" data-a="audio-start">🎙 Message audio</button><button type="button" data-a="audio-stop" disabled>■ Arrêter et envoyer</button><button type="button" data-a="chat-clear">Effacer cette conversation</button></div><small id="audio-status">Microphone inactif.</small></section>`:''}</div>
  <section class="box"><h3>Caméra et partage d’écran (aperçu local)</h3><div class="comm-actions"><button type="button" class="p" data-a="camera-start">Activer caméra + micro</button><button type="button" data-a="camera-stop">Arrêter</button><button type="button" data-a="screen-start">Partager mon écran</button><button type="button" data-a="screen-stop">Arrêter le partage</button></div><video id="local-preview" class="media-preview" autoplay muted playsinline></video><p id="media-status"><small>Aucun flux local actif.</small></p></section>`;
 }
+let chatSendError='';
 async function saveLocalChat(message){
  message={id:message.id||uid(),...message,conv:message.conv||chatConversationKey(),sender:message.sender||me.id};
  const dm=message.conv.startsWith('dm:')?message.conv.split(':').filter(x=>x!==String(me.id))[0]||null:null;
  const row={id:message.id,sender_id:me.id,recipient_id:dm,conversation_key:message.conv,message_type:message.type||'text',body:message.text||message.audio||'',file_path:message.filePath||null,file_name:message.fileName||null};
- const {data:created,error}=await supabaseClient.from('messages').insert(row).select('id').single();
- if(error){console.error(error);msg='Message non envoyé : '+error.message;render(true);return;}
- let recipientIds=[];
- if(dm)recipientIds=[dm];
- else if(message.conv.startsWith('grp:'))recipientIds=D.groupMembers.filter(x=>x.group_id===message.conv.slice(4)&&x.member_id!==me.id).map(x=>x.member_id);
- else recipientIds=D.members.filter(x=>x.id!==me.id).map(x=>x.id);
- if(recipientIds.length){const {error:receiptError}=await supabaseClient.from('message_receipts').insert(recipientIds.map(recipient_id=>({message_id:created.id,recipient_id})));if(receiptError)console.warn('Accusés de réception non créés:',receiptError.message);}
- await refreshCloudQuietly();
+ chatSendError='';
+ try{
+  const {data:created,error}=await supabaseClient.from('messages').insert(row).select('id').single();
+  if(error)throw error;
+  let recipientIds=[];
+  if(dm)recipientIds=[dm];
+  else if(message.conv.startsWith('grp:'))recipientIds=D.groupMembers.filter(x=>x.group_id===message.conv.slice(4)&&x.member_id!==me.id).map(x=>x.member_id);
+  else recipientIds=D.members.filter(x=>x.id!==me.id).map(x=>x.id);
+  if(recipientIds.length){
+   const {error:receiptError}=await supabaseClient.from('message_receipts').insert(recipientIds.map(recipient_id=>({message_id:created.id,recipient_id})));
+   if(receiptError){console.warn('Message envoyé, mais accusés non créés:',receiptError.message);chatSendError='Message envoyé, mais les accusés de distribution ne sont pas disponibles : '+receiptError.message;}
+  }
+  await loadCloudData();
+  return true;
+ }catch(error){
+  console.error('TIMORA message send failed:',error);
+  chatSendError='Envoi impossible : '+(error.message||error.details||error.code||'erreur Supabase inconnue');
+  render(true);
+  return false;
+ }
 }
 
 const CHAT_FILES_DB='timora-chat-files-v1',CHAT_FILES_STORE='attachments';
@@ -1128,11 +1141,21 @@ document.addEventListener('click',async e=>{
   if(a==='project-add'){setTab('projects');edit=null;projectEdit=null;return render(true)}
   if(a==='project-edit'){if(me.role!=='admin')return;projectEdit=id;return render(true)}
   if(a==='project-cancel'){projectEdit=null;return render(true)}
-  if(a==='chat-select'){currentChat=id;chatOpen=true;render(true);markConversationRead(chatConversationKey());return}
+  if(a==='chat-select'){currentChat=id;chatSendError='';chatOpen=true;render(true);markConversationRead(chatConversationKey());return}
   if(a==='chat-group-new'){showGroupForm=true;return render(true)}
   if(a==='chat-group-cancel'){showGroupForm=false;return render(true)}
   if(a==='chat-close'){chatOpen=false;return render(true)}
-  if(a==='chat-send'){const input=$('#chat-text'),value=input?.value.trim();if(value){input.value='';await saveLocalChat({user:me.name,sender:me.id,conv:chatConversationKey(),type:'text',text:value,date:new Date().toLocaleString()});}return}
+  if(a==='chat-send'){
+    const input=$('#chat-text'),value=input?.value.trim();
+    if(!value)return;
+    if(b.disabled)return;
+    b.disabled=true;b.textContent='Envoi…';chatSendError='';
+    const ok=await saveLocalChat({user:me.name,sender:me.id,conv:chatConversationKey(),type:'text',text:value,date:new Date().toLocaleString()});
+    if(ok){const currentInput=$('#chat-text');if(currentInput)currentInput.value='';}
+    const sendButton=document.querySelector('[data-a="chat-send"]');if(sendButton){sendButton.disabled=false;sendButton.textContent='Envoyer';}
+    if(!ok)render(true);
+    return;
+  }
   if(a==='chat-send-file'){await sendChatFile();return}
   if(a==='chat-clear'){if(confirm('Supprimer les messages de cette conversation ?')){const conv=chatConversationKey();const {error}=await supabaseClient.from('messages').delete().eq('conversation_key',conv);if(error){alert('Suppression impossible : '+error.message);return}await refreshCloudQuietly()}return}
   if(a==='audio-start'){try{await startLocalAudio()}catch(err){alert(err.message)}return}
